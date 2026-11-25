@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "ScaleMatrix AI — AI lead generation & outreach";
+export const alt = "ScaleMatrix AI: AI lead generation & outreach";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

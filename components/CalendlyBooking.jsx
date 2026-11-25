@@ -52,7 +52,7 @@ export default function CalendlyBooking() {
     <div className="calendly-booking">
       <p className="booking-description">
         Pick a time for your 30-minute strategy call. Complete your booking
-        right here—no need to leave the page.
+        right here, no need to leave the page.
       </p>
       {booked && (
         <p className="booking-confirmation" role="status">
