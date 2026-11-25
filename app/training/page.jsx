@@ -67,7 +67,7 @@ export default function Training() {
         <section className="wrap tr-hero">
           <div className="eyebrow" data-reveal>
             <span>⚡</span>
-            FREE 5-WEEK CLASS · 100% FREE
+            FREE 5-WEEK CLASS · STARTS DECEMBER 1
           </div>
           <h1 data-reveal style={{ "--d": "80ms" }}>
             AI Automation &amp; <em>Engineering</em> Class
