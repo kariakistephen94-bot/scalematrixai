@@ -3,6 +3,7 @@ import Footer from "../../components/Footer";
 import MotionProvider from "../../components/MotionProvider";
 import {
   COMMUNITY_URL,
+  START_DATE,
   TRAINING_TITLE,
   TRAINING_DESCRIPTION,
   FACTS,
@@ -67,11 +68,15 @@ export default function Training() {
         <section className="wrap tr-hero">
           <div className="eyebrow" data-reveal>
             <span>⚡</span>
-            FREE 5-WEEK CLASS · STARTS DECEMBER 1
+            FREE 5-WEEK CLASS · 100% FREE
           </div>
           <h1 data-reveal style={{ "--d": "80ms" }}>
             AI Automation &amp; <em>Engineering</em> Class
           </h1>
+          <p className="tr-start" data-reveal style={{ "--d": "120ms" }}>
+            <i aria-hidden="true"></i>
+            Classes start <strong>{START_DATE}</strong>
+          </p>
           <p className="lede" data-reveal style={{ "--d": "160ms" }}>
             Go from AI beginner to building practical AI-powered solutions. Five
             weeks, five working projects, and the foundation of our 24-week AI
@@ -256,13 +261,16 @@ export default function Training() {
         {/* Final CTA */}
         <section className="wrap tr-section" id="join">
           <div className="tr-join" data-reveal>
-            <div className="sectionlabel">100% FREE · WEEKS 1–5</div>
+            <div className="sectionlabel">
+              STARTS {START_DATE.toUpperCase()} · 100% FREE
+            </div>
             <h2>
               Learn to build AI, <em>and to sell what you build.</em>
             </h2>
             <p className="sectionintro">
-              Join the community on WhatsApp to get announcements, the class
-              schedule, resources and foundation support.
+              The free class starts on {START_DATE}. Join the community on
+              WhatsApp to get announcements, the class schedule, resources and
+              foundation support.
             </p>
             <JoinButton className="primary">
               Join The Free WhatsApp Community

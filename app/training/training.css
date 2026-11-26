@@ -572,3 +572,28 @@ html:has(main.tr) a:focus-visible,
 html:has(main.tr) .tr-phases summary:focus-visible {
   outline-color: #5b4be6;
 }
+
+/* Start date callout under the hero headline. */
+.tr-start {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 10px;
+  margin: 0 auto 22px;
+  padding: 10px 20px;
+  border-radius: 99px;
+  background: #6b3df0;
+  color: #fff;
+  font-size: clamp(15px, 1.6vw, 18px);
+  font-weight: 500;
+  box-shadow: 0 12px 30px -14px rgba(107, 61, 240, 0.7);
+}
+.tr-start strong {
+  font-weight: 700;
+}
+.tr-start i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #7df0c6;
+}

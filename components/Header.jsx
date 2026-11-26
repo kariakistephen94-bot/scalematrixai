@@ -1,5 +1,5 @@
 import Logo from "./Logo";
-import { COMMUNITY_URL } from "../lib/training.js";
+import { COMMUNITY_URL, START_DATE } from "../lib/training.js";
 
 // `page` is "home" (full section nav) or "training" (logo and join button only).
 export default function Header({ page = "home" }) {
@@ -31,7 +31,7 @@ export default function Header({ page = "home" }) {
             <>
               <span className="availability">
                 <i></i>
-                Free class enrolling
+                Free class starts {START_DATE}
               </span>
               <a
                 href={COMMUNITY_URL}
