@@ -84,16 +84,26 @@ function confirmationEmail(name, hasSchedule) {
   return { text, html };
 }
 
+// Hosting dashboards keep quotes typed around a value; .env files strip them. Accept both.
+const env = (name) =>
+  process.env[name]
+    ?.trim()
+    .replace(/^(["'])(.*)\1$/, "$2")
+    .trim() || "";
+
 // Resolves true only when Resend accepts the confirmation email.
+// Failures are logged for the site owner; the student never sees provider details.
 async function sendConfirmation({ name, email }) {
-  const key = process.env.RESEND_API_KEY?.trim();
-  if (!key) return false;
+  const key = env("RESEND_API_KEY");
+  if (!key) {
+    console.error("Training confirmation not sent: RESEND_API_KEY is not set.");
+    return false;
+  }
   const from =
-    process.env.TRAINING_FROM_EMAIL?.trim() ||
-    process.env.RESEND_FROM_EMAIL?.trim() ||
+    env("TRAINING_FROM_EMAIL") ||
+    env("RESEND_FROM_EMAIL") ||
     "ScaleMatrix AI <applications@scalematrixai.com>";
-  const replyTo =
-    process.env.APPLICATION_TO_EMAIL?.trim() || "stephen@scalematrixai.com";
+  const replyTo = env("APPLICATION_TO_EMAIL") || "stephen@scalematrixai.com";
   const attachments = await scheduleAttachment();
   // A student who resubmits the same details within the hour gets one email, not several.
   const digest = createHash("sha256")
@@ -115,11 +125,21 @@ async function sendConfirmation({ name, email }) {
         ...confirmationEmail(name, attachments.length > 0),
         ...(attachments.length ? { attachments } : {}),
       }),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(30000),
     });
-    if (!response.ok) return false;
+    if (!response.ok) {
+      console.error(
+        `Training confirmation not sent: Resend answered ${response.status}.`,
+        (await response.text()).slice(0, 500),
+      );
+      return false;
+    }
     return Boolean((await response.json()).id);
-  } catch {
+  } catch (error) {
+    console.error(
+      "Training confirmation not sent: could not reach Resend.",
+      error?.name,
+    );
     return false;
   }
 }
