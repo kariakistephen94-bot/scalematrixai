@@ -6,6 +6,33 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "dashboard",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "/Users/kariakistephen/Documents/scalematrixai_dashbaord/frontend",
+        "run",
+        "dev"
+      ],
+      "port": 3001
+    },
+    {
+      "name": "dashboard-backend",
+      "runtimeExecutable": "/Users/kariakistephen/Documents/scalematrixai_dashbaord/backend/.venv/bin/python",
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--app-dir",
+        "/Users/kariakistephen/Documents/scalematrixai_dashbaord/backend",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8001"
+      ],
+      "port": 8001
     }
   ]
 }
