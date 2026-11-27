@@ -63,7 +63,7 @@ function confirmationEmail(name, hasSchedule) {
     "",
     "What to do next:",
     `1. If you have not already done so, join the WhatsApp community: ${COMMUNITY_URL}`,
-    "2. Set aside 8–12 hours a week for lessons, live sessions and your weekly project.",
+    "2. Set aside 4–6 hours a day for lessons, live sessions and your weekly project.",
     "3. Reply to this email if you have any questions.",
     "",
     "See you in class,",
@@ -76,7 +76,7 @@ function confirmationEmail(name, hasSchedule) {
 <p>What to do next:</p>
 <ol>
 <li>If you have not already done so, <a href="${escapeHtml(COMMUNITY_URL)}" style="color:#5b4be6">join the WhatsApp community</a>.</li>
-<li>Set aside 8–12 hours a week for lessons, live sessions and your weekly project.</li>
+<li>Set aside 4–6 hours a day for lessons, live sessions and your weekly project.</li>
 <li>Reply to this email if you have any questions.</li>
 </ol>
 <p>See you in class,<br>ScaleMatrix AI</p>

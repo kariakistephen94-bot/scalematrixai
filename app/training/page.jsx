@@ -144,8 +144,8 @@ export default function Training() {
           </h2>
           <p className="sectionintro">
             A steady weekly rhythm of recorded lessons, live teaching, live
-            coding, assignments and mentorship. Recommended commitment: 8–12
-            hours a week.
+            coding, assignments and mentorship. Recommended commitment: 4–6
+            hours a day.
           </p>
           <ol className="tr-rhythm" data-reveal>
             {RHYTHM.map(({ day, activity, output }) => (
