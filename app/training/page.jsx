@@ -2,7 +2,7 @@ import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import MotionProvider from "../../components/MotionProvider";
 import {
-  COMMUNITY_URL,
+  REGISTER_PATH,
   START_DATE,
   TRAINING_TITLE,
   TRAINING_DESCRIPTION,
@@ -37,15 +37,9 @@ export const viewport = { themeColor: "#f5f3ff" };
 
 function JoinButton({ children, className = "" }) {
   return (
-    <a
-      href={COMMUNITY_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={`button ${className}`}
-      data-magnetic
-    >
+    <a href={REGISTER_PATH} className={`button ${className}`} data-magnetic>
       {children}
-      <span>↗</span>
+      <span>→</span>
     </a>
   );
 }
@@ -89,7 +83,7 @@ export default function Training() {
           </div>
           <div className="tr-cta" data-reveal style={{ "--d": "320ms" }}>
             <JoinButton className="primary">
-              Join The Free WhatsApp Community
+              Register For The Free Course
             </JoinButton>
             <a href="#free" className="tr-ghost">
               See the curriculum ↓
@@ -268,16 +262,16 @@ export default function Training() {
               Learn to build AI, <em>and to sell what you build.</em>
             </h2>
             <p className="sectionintro">
-              The free class starts on {START_DATE}. Join the community on
-              WhatsApp to get announcements, the class schedule, resources and
-              foundation support.
+              The free class starts on {START_DATE}. Register with your email
+              and we’ll send your confirmation, the class schedule and joining
+              details straight to your inbox.
             </p>
             <JoinButton className="primary">
-              Join The Free WhatsApp Community
+              Register For The Free Course
             </JoinButton>
             <p className="micro">
               <span className="tinygreen"></span>
-              Opens WhatsApp in a new tab.
+              Takes about a minute. 100% free.
             </p>
           </div>
         </section>

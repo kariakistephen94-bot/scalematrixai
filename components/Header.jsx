@@ -1,7 +1,7 @@
 import Logo from "./Logo";
-import { COMMUNITY_URL, START_DATE } from "../lib/training.js";
+import { REGISTER_PATH, START_DATE } from "../lib/training.js";
 
-// `page` is "home" (full section nav) or "training" (logo and join button only).
+// `page` is "home" (full section nav) or "training" (logo and register button only).
 export default function Header({ page = "home" }) {
   const onTraining = page === "training";
   return (
@@ -33,15 +33,9 @@ export default function Header({ page = "home" }) {
                 <i></i>
                 Free class starts {START_DATE}
               </span>
-              <a
-                href={COMMUNITY_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="button small"
-                data-magnetic
-              >
-                Join Free Class
-                <span>↗</span>
+              <a href={REGISTER_PATH} className="button small" data-magnetic>
+                Register Free
+                <span>→</span>
               </a>
             </>
           ) : (

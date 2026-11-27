@@ -45,6 +45,12 @@ Copy `.env.example` to `.env.local`. Set `RESEND_API_KEY`. Optionally set `RESEN
 
 The contact step submits four fields (name, email, phone, company) to `POST /api/applications`, then opens embedded Calendly immediately. Revenue and service-focus questions have been removed. Email delivery runs independently: a missing key, provider outage, or timeout cannot block booking. The page reports email delivery only after Resend accepts it. Calendly receives name/email prefill. The applicant address is set as Reply-To. No confirmation email is sent to the applicant. Identical submissions within an hour share a Resend idempotency key. Live delivery requires your Resend configuration.
 
+## Class registration (Supabase + Resend)
+
+`/training/register` collects name, email, WhatsApp number, country, whether the student has learned automation before (with tools used) and an optional goal. `POST /api/training/registrations` saves the row to the `sm_training_registrations` Supabase table, then sends the student a confirmation email through Resend with the start date, the WhatsApp community link and the class schedule PDF attached (`assets/training/ScaleMatrix_AI_Student_Schedule.pdf`; replace that file to change the schedule).
+
+Setup: run `supabase/migrations/001_training_registrations.sql` once in the Supabase SQL Editor, then set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (server-only) alongside the Resend variables. Registering again with the same email updates the existing row; a repeat within the hour does not send a second email. The registration is saved first, so an email failure never loses a student: the page tells them their place is saved, and `confirmation_sent_at` stays empty for that row.
+
 ## Embedded booking
 
 `components/CalendlyBooking.jsx` mounts a React-owned Calendly iframe when an application reaches the booking step. It does not depend on an external widget-loader script. `lib/booking.js` supplies the current embed domain, Inline embed mode, and encoded invitee fields. Visitors select a time and confirm on the same page. The application expands to fit the calendar, with explicit desktop and mobile heights. A Reload calendar button remounts a stalled frame. An optional external link is available if a browser blocks the widget. Booking confirmation is shown only after a Calendly event from the embedded iframe. This UI confirmation is not a server-side booking record or webhook integration.

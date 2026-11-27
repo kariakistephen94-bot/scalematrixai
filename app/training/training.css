@@ -597,3 +597,175 @@ html:has(main.tr) .tr-phases summary:focus-visible {
   border-radius: 50%;
   background: #7df0c6;
 }
+
+/* /training/register */
+.tr-register {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 88px);
+  align-items: start;
+  padding-top: clamp(124px, 18vh, 176px);
+  padding-bottom: clamp(64px, 9vw, 120px);
+}
+.tr-registercopy h1 {
+  font-size: clamp(38px, 5vw, 68px);
+  margin: 22px 0 18px;
+}
+.tr-registercopy .lede {
+  margin: 0 0 28px;
+  max-width: 46ch;
+}
+.tr-registercopy .tr-outcomes {
+  grid-template-columns: 1fr;
+  margin: 0 0 28px;
+}
+.tr-registercopy .tr-ghost {
+  display: inline-block;
+  padding-left: 0;
+}
+.tr-form {
+  border: 1px solid rgba(91, 75, 230, 0.3);
+  border-radius: 24px;
+  background: #fff;
+  padding: clamp(22px, 4vw, 36px);
+  box-shadow: 0 30px 80px -40px rgba(60, 40, 160, 0.5);
+  scroll-margin-top: 100px;
+}
+.tr-form label,
+.tr-form legend {
+  display: block;
+  margin: 0 0 18px;
+  padding: 0;
+  color: #2b2755;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tr-form label small {
+  color: var(--dim);
+  font-weight: 400;
+}
+.tr-form input:not([type="radio"]),
+.tr-form textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 13px 14px;
+  border: 1px solid rgba(40, 28, 120, 0.22);
+  border-radius: 10px;
+  background: #faf9ff;
+  color: var(--ink);
+  font: 400 16px/1.5 var(--sans);
+  outline: none;
+  resize: vertical;
+  transition:
+    border-color 0.3s,
+    box-shadow 0.3s;
+}
+.tr-form input:not([type="radio"]):focus,
+.tr-form textarea:focus {
+  border-color: #5b4be6;
+  box-shadow: 0 0 0 4px rgba(91, 75, 230, 0.16);
+}
+.tr-form input::placeholder {
+  color: #a3a0ba;
+}
+.tr-form fieldset {
+  border: 0;
+  margin: 0 0 18px;
+  padding: 0;
+  min-width: 0;
+}
+.tr-form legend {
+  margin-bottom: 10px;
+}
+.tr-form .tr-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 12px 14px;
+  border: 1px solid rgba(40, 28, 120, 0.16);
+  border-radius: 10px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.tr-form .tr-choice:has(input:checked) {
+  border-color: #5b4be6;
+  background: rgba(91, 75, 230, 0.07);
+}
+.tr-form .tr-choice:has(input:focus-visible) {
+  box-shadow: 0 0 0 4px rgba(91, 75, 230, 0.16);
+}
+.tr-form .tr-choice input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: #5b4be6;
+}
+.tr-trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.tr-formerror {
+  margin: 0 0 14px;
+  color: #b3261e;
+  font-size: 14px;
+  font-weight: 500;
+}
+.tr-formerror:empty {
+  display: none;
+}
+.tr-form .button {
+  width: 100%;
+  justify-content: space-between;
+}
+.tr-formnote {
+  display: block;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+.tr-done {
+  text-align: center;
+}
+.tr-done h2 {
+  font-size: clamp(28px, 3.4vw, 38px);
+  margin: 18px 0 12px;
+}
+.tr-done p {
+  margin: 0 auto 14px;
+  max-width: 42ch;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.tr-done p strong {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.tr-done .button {
+  margin-top: 12px;
+  justify-content: center;
+}
+.tr-check {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(11, 143, 105, 0.12);
+  color: #0b8f69;
+  font-size: 26px;
+  font-weight: 700;
+}
+@media (max-width: 860px) {
+  .tr-register {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
