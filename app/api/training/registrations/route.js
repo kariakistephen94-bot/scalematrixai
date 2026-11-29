@@ -5,9 +5,17 @@ import { isApplicationOriginAllowed } from "../../../../lib/application-origin.j
 import { parseRegistration } from "../../../../lib/training-registration.js";
 import {
   COMMUNITY_URL,
+  REGISTRATION_OPEN,
   START_DATE,
   TRAINING_TITLE,
 } from "../../../../lib/training.js";
+
+export function isRegistrationOpen() {
+  if (process.env.REGISTRATION_OPEN !== undefined) {
+    return process.env.REGISTRATION_OPEN === "true";
+  }
+  return REGISTRATION_OPEN;
+}
 
 const TABLE = "sm_training_registrations";
 const SCHEDULE_FILE = "ScaleMatrix_AI_Student_Schedule.pdf";
@@ -148,6 +156,12 @@ export async function POST(request) {
   if (!isApplicationOriginAllowed(request)) {
     return Response.json(
       { error: "Please register from the ScaleMatrix AI website." },
+      { status: 403 },
+    );
+  }
+  if (!isRegistrationOpen()) {
+    return Response.json(
+      { error: "Registration for this cohort has closed." },
       { status: 403 },
     );
   }

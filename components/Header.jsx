@@ -1,5 +1,5 @@
 import Logo from "./Logo";
-import { REGISTER_PATH, START_DATE } from "../lib/training.js";
+import { REGISTER_PATH, REGISTRATION_OPEN, START_DATE } from "../lib/training.js";
 
 // `page` is "home" (full section nav) or "training" (logo and register button only).
 export default function Header({ page = "home" }) {
@@ -29,12 +29,16 @@ export default function Header({ page = "home" }) {
         <div className="navright">
           {onTraining ? (
             <>
-              <span className="availability">
+              <span
+                className={`availability ${REGISTRATION_OPEN ? "" : "is-closed"}`}
+              >
                 <i></i>
-                Free class starts {START_DATE}
+                {REGISTRATION_OPEN
+                  ? `Free class starts ${START_DATE}`
+                  : "Registration closed"}
               </span>
               <a href={REGISTER_PATH} className="button small" data-magnetic>
-                Register Free
+                {REGISTRATION_OPEN ? "Register Free" : "Registration Closed"}
                 <span>→</span>
               </a>
             </>

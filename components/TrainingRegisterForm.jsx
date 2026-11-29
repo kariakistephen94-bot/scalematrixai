@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { COMMUNITY_URL, START_DATE } from "../lib/training.js";
+import {
+  COMMUNITY_URL,
+  REGISTRATION_OPEN,
+  START_DATE,
+} from "../lib/training.js";
 import {
   EXPERIENCE_OPTIONS,
   LIMITS,
@@ -13,6 +17,38 @@ export default function TrainingRegisterForm() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(null);
+
+  if (!REGISTRATION_OPEN) {
+    return (
+      <div className="tr-form tr-done tr-closed" role="status">
+        <span className="tr-check tr-closed-icon" aria-hidden="true">
+          ⏳
+        </span>
+        <h2>Registration is closed</h2>
+        <p>
+          Registration for the free 5-week class starting{" "}
+          <strong>{START_DATE}</strong> has now closed.
+        </p>
+        <p>
+          If you have already registered, your confirmation and class schedule
+          have been sent to your email. Please check your inbox and spam folder.
+        </p>
+        <p>
+          You can still join our WhatsApp community to connect with other learners
+          and get notified when the next cohort opens.
+        </p>
+        <a
+          href={COMMUNITY_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="button primary"
+        >
+          Join The WhatsApp Community
+          <span>↗</span>
+        </a>
+      </div>
+    );
+  }
 
   async function submit(event) {
     event.preventDefault();

@@ -21,6 +21,7 @@ const request = (body, origin = "http://localhost:3000") =>
 test("training registration is stored, then confirmed by email", async (t) => {
   const originalFetch = globalThis.fetch;
   const keys = [
+    "REGISTRATION_OPEN",
     "RESEND_API_KEY",
     "RESEND_FROM_EMAIL",
     "TRAINING_FROM_EMAIL",
@@ -47,6 +48,16 @@ test("training registration is stored, then confirmed by email", async (t) => {
     (await POST(request(data, "https://other.example"))).status,
     403,
   );
+  // Default: registration is closed
+  const closedRes = await POST(request(data));
+  assert.equal(closedRes.status, 403);
+  assert.deepEqual(await closedRes.json(), {
+    error: "Registration for this cohort has closed.",
+  });
+
+  // Enable registration for testing open flow
+  process.env.REGISTRATION_OPEN = "true";
+
   assert.equal(
     (await POST(request({ ...data, email: "invalid" }))).status,
     400,

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { POST } from "../app/api/training/submissions/route.js";
 import {
+  linkedInUrl,
   parseSubmission,
   weekFromSlug,
   youtubeId,
@@ -12,7 +13,26 @@ const data = {
   email: "Ada@Example.com",
   body: "My research assistant prompt.",
   links: ["https://www.loom.com/share/abc", " "],
+  linkedin: "https://www.linkedin.com/posts/ada_activity-123",
 };
+const questions = [
+  { id: "q1", type: "short", label: "What did you build?", required: true },
+  {
+    id: "q2",
+    type: "choice",
+    label: "Which model?",
+    required: true,
+    options: ["Claude", "Gemini"],
+  },
+  {
+    id: "q3",
+    type: "checkboxes",
+    label: "Tools used",
+    required: false,
+    options: ["n8n", "Zapier", "Make"],
+  },
+  { id: "q4", type: "link", label: "Screen recording", required: false },
+];
 const request = (body, origin = "http://localhost:3000") =>
   new Request("http://localhost:3000/api/training/submissions", {
     method: "POST",
@@ -53,7 +73,9 @@ function database(state) {
       return new Response(null, { status: 201 });
     }
     if (table === "sm_training_weeks")
-      return Response.json(state.published ? [{ week: 1 }] : []);
+      return Response.json(
+        state.published ? [{ week: 1, questions: state.questions || [] }] : [],
+      );
     if (table === "sm_training_registrations")
       return Response.json(
         searchParams.get("email") === "eq.ada@example.com"
@@ -100,6 +122,8 @@ test("a submission needs text or a link, and only real links", () => {
     email: "ada@example.com",
     body: "My research assistant prompt.",
     links: ["https://www.loom.com/share/abc"],
+    linkedin_url: "https://www.linkedin.com/posts/ada_activity-123",
+    answers: [],
   });
   assert.ok(parseSubmission({ ...data, body: "", links: [] }).error);
   assert.ok(parseSubmission({ ...data, links: ["loom.com/share"] }).error);
@@ -132,9 +156,11 @@ test("only registered students can submit to a published week", async (t) => {
     400,
   );
   assert.equal((await POST(request(null))).status, 400);
+  const before = calls.length;
   const bot = await POST(request({ ...data, website: "spam" }));
   assert.deepEqual(await bot.json(), { success: true });
-  assert.equal(calls.length, 0);
+  assert.equal(calls.length, before);
+  assert.equal(state.saved.length, 0);
 
   const stranger = await POST(request({ ...data, email: "who@example.com" }));
   assert.equal(stranger.status, 404);
@@ -153,6 +179,8 @@ test("only registered students can submit to a published week", async (t) => {
       registration_id: "reg-1",
       body: "My research assistant prompt.",
       links: ["https://www.loom.com/share/abc"],
+      linkedin_url: "https://www.linkedin.com/posts/ada_activity-123",
+      answers: [],
     },
   ]);
   const insert = calls.at(-1);
@@ -180,4 +208,71 @@ test("submissions are refused cleanly when the database is not configured", asyn
     throw new Error("Unexpected provider call");
   };
   assert.equal((await POST(request(data))).status, 503);
+});
+
+test("every submission needs a LinkedIn post link", () => {
+  assert.match(
+    parseSubmission({ ...data, linkedin: "" }).error,
+    /LinkedIn post/,
+  );
+  assert.match(
+    parseSubmission({ ...data, linkedin: "https://x.com/ada/status/1" }).error,
+    /not a LinkedIn link/,
+  );
+  assert.ok(linkedInUrl("https://lnkd.in/abc123"));
+  assert.ok(linkedInUrl("https://ng.linkedin.com/posts/x"));
+  assert.equal(linkedInUrl("https://notlinkedin.com/posts/x"), null);
+  assert.equal(linkedInUrl("https://linkedin.com.evil.example/x"), null);
+});
+
+test("answers are checked against the week's questions", () => {
+  const answers = { q1: " A research bot ", q2: "Claude", q3: ["Make", "n8n"] };
+  const sent = { ...data, body: "", links: [], answers };
+  assert.deepEqual(parseSubmission(sent, questions).submission.answers, [
+    {
+      id: "q1",
+      label: "What did you build?",
+      type: "short",
+      value: "A research bot",
+    },
+    { id: "q2", label: "Which model?", type: "choice", value: "Claude" },
+    {
+      id: "q3",
+      label: "Tools used",
+      type: "checkboxes",
+      value: ["n8n", "Make"],
+    },
+  ]);
+  const bad = (patch) =>
+    parseSubmission({ ...sent, answers: { ...answers, ...patch } }, questions)
+      .error;
+  assert.match(bad({ q1: " " }), /What did you build/);
+  assert.match(bad({ q2: "GPT" }), /listed options/);
+  assert.match(bad({ q3: ["n8n", "Other"] }), /listed options/);
+  assert.match(bad({ q4: "loom.com/x" }), /Screen recording/);
+  assert.equal(bad({ q4: "https://loom.com/share/x", q3: [] }), undefined);
+  assert.match(bad({ q1: "x".repeat(301) }), /too long/);
+});
+
+test("the server checks answers against the stored questions", async (t) => {
+  useEnv(t, {
+    SUPABASE_URL: "https://db.test",
+    SUPABASE_SECRET_KEY: "sb_secret_x",
+  });
+  const state = { published: true, earlier: 0, saved: [], questions };
+  database(state);
+  const sent = { ...data, body: "", links: [] };
+  assert.equal(
+    (await POST(request({ ...sent, answers: { q1: "Bot" } }))).status,
+    400,
+  );
+  assert.equal(state.saved.length, 0);
+  const ok = await POST(
+    request({ ...sent, answers: { q1: "Bot", q2: "Gemini" } }),
+  );
+  assert.equal(ok.status, 200);
+  assert.deepEqual(
+    state.saved[0].answers.map((answer) => answer.value),
+    ["Bot", "Gemini"],
+  );
 });

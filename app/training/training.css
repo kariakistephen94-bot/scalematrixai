@@ -517,6 +517,10 @@ html:has(main.tr) .lede,
 html:has(main.tr) .tr-phasemeta {
   color: var(--muted);
 }
+html:has(main.tr) .availability.is-closed i {
+  background: #e5484d;
+  box-shadow: 0 0 10px rgba(229, 72, 77, 0.6);
+}
 html:has(main.tr) .eyebrow {
   background: rgba(255, 255, 255, 0.8);
   border-color: rgba(91, 75, 230, 0.3);
@@ -763,6 +767,20 @@ html:has(main.tr) .tr-phases summary:focus-visible {
   color: #0b8f69;
   font-size: 26px;
   font-weight: 700;
+}
+.tr-closed-icon {
+  background: rgba(229, 72, 77, 0.12);
+  color: #e5484d;
+  font-size: 24px;
+}
+.tinyred {
+  display: inline-block;
+  background: #e5484d;
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 10px rgba(229, 72, 77, 0.6);
+  animation: breathe 2.4s ease-in-out infinite;
 }
 @media (max-width: 860px) {
   .tr-register {
@@ -1061,4 +1079,89 @@ html:has(main.tr) .tr-phases summary:focus-visible {
   .tr-notes {
     font-size: 16px;
   }
+}
+
+/* Submission form: custom questions, link rows and the remembered email. */
+.tr-form select {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 13px 14px;
+  border: 1px solid rgba(40, 28, 120, 0.22);
+  border-radius: 10px;
+  background: #faf9ff;
+  color: var(--ink);
+  font: 400 16px/1.5 var(--sans);
+}
+.tr-form .tr-choice input[type="checkbox"] {
+  border-radius: 4px;
+}
+.tr-form input[type="checkbox"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #5b4be6;
+}
+.tr-qhelp {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+}
+.tr-form fieldset .tr-qhelp {
+  margin: -4px 0 10px;
+}
+.tr-qimage {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  margin: 10px 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.tr-form fieldset .tr-qimage {
+  margin-bottom: 12px;
+}
+.tr-linkrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.tr-form .tr-linkrow input {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+}
+.tr-remove {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(40, 28, 120, 0.22);
+  border-radius: 10px;
+  background: #fff;
+  color: #b3261e;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.tr-remove:hover {
+  background: rgba(179, 38, 30, 0.08);
+  border-color: #b3261e;
+}
+.tr-inline {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--violet);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }

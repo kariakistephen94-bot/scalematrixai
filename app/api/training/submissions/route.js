@@ -2,6 +2,7 @@ import { isApplicationOriginAllowed } from "../../../../lib/application-origin.j
 import { trainingDb } from "../../../../lib/training-db.js";
 import {
   MAX_SUBMISSIONS_PER_WEEK,
+  parseIdentity,
   parseSubmission,
 } from "../../../../lib/training-weeks.js";
 
@@ -36,13 +37,15 @@ export async function POST(request) {
   if (data && typeof data.website === "string" && data.website.trim())
     return json({ success: true });
 
-  const { submission, error } = parseSubmission(data);
-  if (error) return json({ error }, 400);
-  const { week, email, body, links } = submission;
+  const identity = parseIdentity(data);
+  if (identity.error) return json({ error: identity.error }, 400);
+  const { week, email } = identity;
 
   try {
     const [weeks, students] = await Promise.all([
-      rows(`sm_training_weeks?week=eq.${week}&published=is.true&select=week`),
+      rows(
+        `sm_training_weeks?week=eq.${week}&published=is.true&select=week,questions`,
+      ),
       rows(
         `sm_training_registrations?email=eq.${encodeURIComponent(email)}&select=id,name`,
       ),
@@ -52,6 +55,10 @@ export async function POST(request) {
         { error: `Week ${week} is not open for submissions yet.` },
         404,
       );
+    // Answers are checked against the questions as they are now, not as the page had them when it loaded.
+    const { submission, error } = parseSubmission(data, weeks[0].questions);
+    if (error) return json({ error }, 400);
+    const { body, links, linkedin_url, answers } = submission;
     if (!students.length)
       return json(
         {
@@ -75,7 +82,14 @@ export async function POST(request) {
       );
     const saved = await trainingDb("sm_training_submissions", {
       method: "POST",
-      body: { week, registration_id: student.id, body, links },
+      body: {
+        week,
+        registration_id: student.id,
+        body,
+        links,
+        linkedin_url,
+        answers,
+      },
       prefer: "return=minimal",
     });
     if (!saved.ok) throw new Error(`database answered ${saved.status}`);

@@ -182,7 +182,10 @@ export default async function TrainingWeek({ params }) {
               </p>
             )}
           </div>
-          <TrainingSubmitForm week={week.week} />
+          <TrainingSubmitForm
+            week={week.week}
+            questions={Array.isArray(week.questions) ? week.questions : []}
+          />
         </div>
       </section>
 

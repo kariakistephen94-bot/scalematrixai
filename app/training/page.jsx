@@ -3,6 +3,7 @@ import Footer from "../../components/Footer";
 import MotionProvider from "../../components/MotionProvider";
 import {
   REGISTER_PATH,
+  REGISTRATION_OPEN,
   START_DATE,
   TRAINING_TITLE,
   TRAINING_DESCRIPTION,
@@ -38,7 +39,7 @@ export const viewport = { themeColor: "#f5f3ff" };
 function JoinButton({ children, className = "" }) {
   return (
     <a href={REGISTER_PATH} className={`button ${className}`} data-magnetic>
-      {children}
+      {REGISTRATION_OPEN ? children : "Registration Closed"}
       <span>→</span>
     </a>
   );
@@ -62,7 +63,9 @@ export default function Training() {
         <section className="wrap tr-hero">
           <div className="eyebrow" data-reveal>
             <span>⚡</span>
-            FREE 5-WEEK CLASS · 100% FREE
+            {REGISTRATION_OPEN
+              ? "FREE 5-WEEK CLASS · 100% FREE"
+              : "FREE 5-WEEK CLASS · REGISTRATION CLOSED"}
           </div>
           <h1 data-reveal style={{ "--d": "80ms" }}>
             AI Automation &amp; <em>Engineering</em> Class
@@ -70,6 +73,7 @@ export default function Training() {
           <p className="tr-start" data-reveal style={{ "--d": "120ms" }}>
             <i aria-hidden="true"></i>
             Classes start <strong>{START_DATE}</strong>
+            {!REGISTRATION_OPEN && " · Registration Closed"}
           </p>
           <p className="lede" data-reveal style={{ "--d": "160ms" }}>
             Go from AI beginner to building practical AI-powered solutions. Five
@@ -256,22 +260,34 @@ export default function Training() {
         <section className="wrap tr-section" id="join">
           <div className="tr-join" data-reveal>
             <div className="sectionlabel">
-              STARTS {START_DATE.toUpperCase()} · 100% FREE
+              {REGISTRATION_OPEN
+                ? `STARTS ${START_DATE.toUpperCase()} · 100% FREE`
+                : `STARTS ${START_DATE.toUpperCase()} · REGISTRATION CLOSED`}
             </div>
             <h2>
-              Learn to build AI, <em>and to sell what you build.</em>
+              {REGISTRATION_OPEN ? (
+                <>
+                  Learn to build AI, <em>and to sell what you build.</em>
+                </>
+              ) : (
+                <>
+                  Registration is <em>now closed.</em>
+                </>
+              )}
             </h2>
             <p className="sectionintro">
-              The free class starts on {START_DATE}. Register with your email
-              and we’ll send your confirmation, the class schedule and joining
-              details straight to your inbox.
+              {REGISTRATION_OPEN
+                ? `The free class starts on ${START_DATE}. Register with your email and we’ll send your confirmation, the class schedule and joining details straight to your inbox.`
+                : `Registration for the free class starting ${START_DATE} has now closed. If you already registered, please check your inbox for the class schedule and joining details.`}
             </p>
             <JoinButton className="primary">
               Register For The Free Course
             </JoinButton>
             <p className="micro">
-              <span className="tinygreen"></span>
-              Takes about a minute. 100% free.
+              <span className={REGISTRATION_OPEN ? "tinygreen" : "tinyred"}></span>
+              {REGISTRATION_OPEN
+                ? "Takes about a minute. 100% free."
+                : `Registration has closed. Classes start ${START_DATE}.`}
             </p>
           </div>
         </section>

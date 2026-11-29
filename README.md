@@ -57,7 +57,11 @@ Setup: run `supabase/migrations/001_training_registrations.sql` once in the Supa
 
 Students submit with the email they registered with. `POST /api/training/submissions` checks it against `sm_training_registrations` and saves the text and up to five links to `sm_training_submissions`; anyone else is pointed to the registration page. Screen recordings are submitted as links (Loom, Google Drive, unlisted YouTube), not uploaded. Submitting again adds a new row rather than replacing the earlier one, up to ten per student per week.
 
-Setup: run `supabase/migrations/002_training_weeks.sql` once in the Supabase SQL Editor. It creates both tables and the public `training-notes` storage bucket that holds the screenshots.
+Each week's form is built on the dashboard like a Google Form: questions with a short answer, paragraph, multiple choice, checkboxes, dropdown or link, each required or optional and optionally with a picture. A week with no questions shows a general answer box and link fields. Every form also asks for the link to the student's LinkedIn post about the week, which is required. Answers are checked on the server against the questions as stored. The student's email is remembered in the browser's local storage for the next week.
+
+Scores are entered on the dashboard and emailed to the student from there; the website does not show them.
+
+Setup: run `supabase/migrations/002_training_weeks.sql` and then `supabase/migrations/003_training_questions_scores.sql` once each in the Supabase SQL Editor. The first creates both tables and the public `training-notes` storage bucket that holds the screenshots; the second adds the questions, LinkedIn link and score columns.
 
 ## Embedded booking
 
