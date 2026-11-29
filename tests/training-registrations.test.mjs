@@ -48,16 +48,15 @@ test("training registration is stored, then confirmed by email", async (t) => {
     (await POST(request(data, "https://other.example"))).status,
     403,
   );
-  // The env override can close registration
-  process.env.REGISTRATION_OPEN = "false";
+  // Default: registration is closed
   const closedRes = await POST(request(data));
   assert.equal(closedRes.status, 403);
   assert.deepEqual(await closedRes.json(), {
     error: "Registration for this cohort has closed.",
   });
 
-  // Default: registration is open
-  delete process.env.REGISTRATION_OPEN;
+  // Enable registration for testing open flow
+  process.env.REGISTRATION_OPEN = "true";
 
   assert.equal(
     (await POST(request({ ...data, email: "invalid" }))).status,
