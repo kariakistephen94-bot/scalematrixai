@@ -51,6 +51,14 @@ The contact step submits four fields (name, email, phone, company) to `POST /api
 
 Setup: run `supabase/migrations/001_training_registrations.sql` once in the Supabase SQL Editor, then set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (server-only) alongside the Resend variables. Registering again with the same email updates the existing row; a repeat within the hour does not send a second email. The registration is saved first, so an email failure never loses a student: the page tells them their place is saved, and `confirmation_sent_at` stays empty for that row.
 
+### Weekly class pages and submissions
+
+`/training/week-1`, `/training/week-2`, … (up to `week-24`) each show that week's YouTube recording (one video or several parts), the lecture notes with screenshots, and the assignment with a submission form. The pages are written from the dashboard's **Training** page and read from the `sm_training_weeks` table on every request, so publishing or editing a week needs no deploy. A week that is not published shows "not out yet". The pages are `noindex` and are not in the sitemap: students reach them from the link shared in the group.
+
+Students submit with the email they registered with. `POST /api/training/submissions` checks it against `sm_training_registrations` and saves the text and up to five links to `sm_training_submissions`; anyone else is pointed to the registration page. Screen recordings are submitted as links (Loom, Google Drive, unlisted YouTube), not uploaded. Submitting again adds a new row rather than replacing the earlier one, up to ten per student per week.
+
+Setup: run `supabase/migrations/002_training_weeks.sql` once in the Supabase SQL Editor. It creates both tables and the public `training-notes` storage bucket that holds the screenshots.
+
 ## Embedded booking
 
 `components/CalendlyBooking.jsx` mounts a React-owned Calendly iframe when an application reaches the booking step. It does not depend on an external widget-loader script. `lib/booking.js` supplies the current embed domain, Inline embed mode, and encoded invitee fields. Visitors select a time and confirm on the same page. The application expands to fit the calendar, with explicit desktop and mobile heights. A Reload calendar button remounts a stalled frame. An optional external link is available if a browser blocks the widget. Booking confirmation is shown only after a Calendly event from the embedded iframe. This UI confirmation is not a server-side booking record or webhook integration.

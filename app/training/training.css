@@ -769,3 +769,296 @@ html:has(main.tr) .tr-phases summary:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* /training/week-N: recording, lecture notes and assignment for one week. */
+.tr-week {
+  padding-top: clamp(124px, 18vh, 176px);
+  padding-bottom: clamp(8px, 2vw, 24px);
+}
+.tr-week h1 {
+  font-size: clamp(36px, 5.4vw, 72px);
+  max-width: 20ch;
+  margin: 22px 0 18px;
+}
+.tr-week .lede {
+  max-width: 56ch;
+  margin: 0 0 32px;
+}
+.tr-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tr-jump a,
+.tr-weeknav a {
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--card);
+  padding: 9px 16px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  transition: border-color 0.3s;
+}
+.tr-jump a:hover,
+.tr-weeknav a:hover {
+  border-color: var(--violet);
+}
+.tr-section.tr-lesson {
+  padding-block: clamp(28px, 4vw, 48px);
+  scroll-margin-top: 80px;
+}
+.tr-lesson > .sectionlabel {
+  margin-bottom: 20px;
+}
+
+.tr-videos {
+  display: grid;
+  gap: 24px;
+}
+.tr-videos[data-parts="1"] {
+  max-width: 980px;
+}
+.tr-videos:not([data-parts="1"]) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+}
+.tr-videos figure {
+  margin: 0;
+}
+.tr-videoframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 18px;
+  background: #15123a;
+  overflow: hidden;
+  box-shadow: 0 24px 60px -30px rgba(60, 40, 160, 0.6);
+}
+.tr-videoplay {
+  position: relative;
+  padding: 0;
+  cursor: pointer;
+}
+.tr-videoplay img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s var(--ease);
+}
+.tr-videoplay:hover img {
+  transform: scale(1.03);
+}
+.tr-videoplay span {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  padding-left: 5px;
+  border-radius: 50%;
+  background: #6b3df0;
+  color: #fff;
+  font-size: 24px;
+  box-shadow: 0 12px 30px -8px rgba(107, 61, 240, 0.8);
+}
+.tr-videos figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-top: 12px;
+  font-size: 15px;
+}
+.tr-videos figcaption a {
+  color: var(--violet);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Lecture notes and the assignment brief, written in Markdown from the dashboard. */
+.tr-notes {
+  max-width: 76ch;
+  color: #2b2755;
+  font-size: 17px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.tr-notes > :first-child {
+  margin-top: 0;
+}
+.tr-notes > :last-child {
+  margin-bottom: 0;
+}
+.tr-notes h1,
+.tr-notes h2,
+.tr-notes h3,
+.tr-notes h4 {
+  color: var(--ink);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin: 1.8em 0 0.6em;
+}
+.tr-notes h1,
+.tr-notes h2 {
+  font-size: clamp(24px, 2.6vw, 32px);
+}
+.tr-notes h3 {
+  font-size: 21px;
+}
+.tr-notes h4 {
+  font-size: 17px;
+}
+.tr-notes p,
+.tr-notes ul,
+.tr-notes ol,
+.tr-notes blockquote,
+.tr-notes pre {
+  margin: 0 0 1.1em;
+}
+.tr-notes ul,
+.tr-notes ol {
+  padding-left: 1.4em;
+}
+.tr-notes li + li {
+  margin-top: 0.35em;
+}
+.tr-notes a {
+  color: var(--violet);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tr-notes strong {
+  color: var(--ink);
+}
+.tr-notes blockquote {
+  border-left: 3px solid var(--violet);
+  padding: 4px 0 4px 18px;
+  color: var(--muted);
+}
+.tr-notes code {
+  font: 500 0.88em/1.5 var(--mono);
+  background: rgba(91, 75, 230, 0.1);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.tr-notes pre {
+  background: #15123a;
+  color: #eceaff;
+  border-radius: 14px;
+  padding: 18px 20px;
+  overflow-x: auto;
+  overflow-wrap: normal;
+}
+.tr-notes pre code {
+  background: none;
+  padding: 0;
+  font-weight: 400;
+}
+.tr-notes hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 2em 0;
+}
+.tr-shot {
+  display: block;
+  margin: 1.4em 0;
+}
+.tr-shot img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 18px 50px -28px rgba(60, 40, 160, 0.55);
+}
+.tr-tablescroll {
+  overflow-x: auto;
+  margin: 0 0 1.1em;
+}
+.tr-notes table {
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.tr-notes th,
+.tr-notes td {
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  text-align: left;
+}
+.tr-notes th {
+  background: rgba(91, 75, 230, 0.07);
+}
+
+.tr-assign {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 72px);
+  align-items: start;
+}
+.tr-assign .sectionintro {
+  margin: 0;
+}
+.tr-form fieldset > input {
+  margin-bottom: 8px;
+}
+.tr-addlink {
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  color: var(--violet);
+  font: 600 14px/1.4 var(--sans);
+  cursor: pointer;
+}
+.tr-fieldnote {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+}
+.tr-formerror a {
+  color: var(--violet);
+  text-decoration: underline;
+  white-space: nowrap;
+}
+.tr-done button.tr-ghost {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tr-weeknav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.tr-weeknav > span {
+  flex-basis: 100%;
+  margin-bottom: 6px;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.16em;
+  color: var(--violet-2);
+}
+.tr-weeknav a b {
+  margin-right: 8px;
+  color: var(--violet);
+}
+.tr-weeknav a[aria-current="page"] {
+  border-color: var(--violet);
+  background: rgba(91, 75, 230, 0.1);
+}
+@media (max-width: 860px) {
+  .tr-assign {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tr-notes {
+    font-size: 16px;
+  }
+}

@@ -1,0 +1,94 @@
+import { isApplicationOriginAllowed } from "../../../../lib/application-origin.js";
+import { trainingDb } from "../../../../lib/training-db.js";
+import {
+  MAX_SUBMISSIONS_PER_WEEK,
+  parseSubmission,
+} from "../../../../lib/training-weeks.js";
+
+const json = (body, status = 200) => Response.json(body, { status });
+
+// Rows of a GET. Throws when the database is not configured, unreachable or refuses the query.
+async function rows(path) {
+  const response = await trainingDb(path);
+  if (!response) throw new Error("not configured");
+  if (!response.ok) throw new Error(`database answered ${response.status}`);
+  return response.json();
+}
+
+// Assignment and project submissions from /training/week-N.
+// Only registered students can submit: the email must match a class registration.
+export async function POST(request) {
+  if (!isApplicationOriginAllowed(request))
+    return json(
+      { error: "Please submit from the ScaleMatrix AI website." },
+      403,
+    );
+  let data;
+  try {
+    const body = await request.text();
+    if (body.length > 20000)
+      return json({ error: "Submission is too large." }, 413);
+    data = JSON.parse(body);
+  } catch {
+    return json({ error: "Invalid submission." }, 400);
+  }
+  // Hidden field real students never fill in. Bots get a quiet success and nothing is stored.
+  if (data && typeof data.website === "string" && data.website.trim())
+    return json({ success: true });
+
+  const { submission, error } = parseSubmission(data);
+  if (error) return json({ error }, 400);
+  const { week, email, body, links } = submission;
+
+  try {
+    const [weeks, students] = await Promise.all([
+      rows(`sm_training_weeks?week=eq.${week}&published=is.true&select=week`),
+      rows(
+        `sm_training_registrations?email=eq.${encodeURIComponent(email)}&select=id,name`,
+      ),
+    ]);
+    if (!weeks.length)
+      return json(
+        { error: `Week ${week} is not open for submissions yet.` },
+        404,
+      );
+    if (!students.length)
+      return json(
+        {
+          error:
+            "We couldn’t find a class registration with that email. Use the email you registered with, or register for the class first.",
+          unregistered: true,
+        },
+        404,
+      );
+    const student = students[0];
+    const earlier = await rows(
+      `sm_training_submissions?week=eq.${week}&registration_id=eq.${student.id}&select=id`,
+    );
+    if (earlier.length >= MAX_SUBMISSIONS_PER_WEEK)
+      return json(
+        {
+          error:
+            "You have already submitted several times for this week. Message us in the community if you need to send something else.",
+        },
+        429,
+      );
+    const saved = await trainingDb("sm_training_submissions", {
+      method: "POST",
+      body: { week, registration_id: student.id, body, links },
+      prefer: "return=minimal",
+    });
+    if (!saved.ok) throw new Error(`database answered ${saved.status}`);
+    return json({
+      success: true,
+      name: String(student.name || "").split(/\s+/)[0],
+      resubmission: earlier.length > 0,
+    });
+  } catch (cause) {
+    console.error("Training submission not saved:", cause?.message);
+    return json(
+      { error: "We couldn’t save your submission. Please try again." },
+      cause?.message === "not configured" ? 503 : 502,
+    );
+  }
+}
