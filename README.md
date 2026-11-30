@@ -53,15 +53,25 @@ Setup: run `supabase/migrations/001_training_registrations.sql` once in the Supa
 
 ### Weekly class pages and submissions
 
-`/training/week-1`, `/training/week-2`, … (up to `week-24`) each show that week's YouTube recording (one video or several parts), the lecture notes with screenshots, and the assignment with a submission form. The pages are written from the dashboard's **Training** page and read from the `sm_training_weeks` table on every request, so publishing or editing a week needs no deploy. A week that is not published shows "not out yet". The pages are `noindex` and are not in the sitemap: students reach them from the link shared in the group.
+`/training/week-1`, `/training/week-2`, … (up to `week-24`) each show that week's YouTube recording (one video or several parts), the lecture notes with screenshots, and the assignment with a submission form. The pages are written from the dashboard's **Training** page and read from the `sm_training_weeks` table on every request, so publishing or editing a week needs no deploy. A week that is not published shows "not out yet". The pages are `noindex`, are not in the sitemap, and need a student login (see below): a logged-out visitor is sent to `/training/login` and comes back to the week afterwards.
 
-Students submit with the email they registered with. `POST /api/training/submissions` checks it against `sm_training_registrations` and saves the text and up to five links to `sm_training_submissions`; anyone else is pointed to the registration page. Screen recordings are submitted as links (Loom, Google Drive, unlisted YouTube), not uploaded. Submitting again adds a new row rather than replacing the earlier one, up to ten per student per week.
+Students submit while logged in. `POST /api/training/submissions` takes the student from the login cookie (never from the form) and saves the text and up to five links to `sm_training_submissions`; a request without a valid login gets a 401 and the form offers to log in again in a new tab, so typed answers are kept. Screen recordings are submitted as links (Loom, Google Drive, unlisted YouTube), not uploaded. Submitting again adds a new row rather than replacing the earlier one, up to ten per student per week.
 
-Each week's form is built on the dashboard like a Google Form: questions with a short answer, paragraph, multiple choice, checkboxes, dropdown or link, each required or optional and optionally with a picture. A week with no questions shows a general answer box and link fields. Every form also asks for the link to the student's LinkedIn post about the week, which is required. Answers are checked on the server against the questions as stored. The student's email is remembered in the browser's local storage for the next week.
+Each week's form is built on the dashboard like a Google Form: questions with a short answer, paragraph, multiple choice, checkboxes, dropdown or link, each required or optional and optionally with a picture. A week with no questions shows a general answer box and link fields. Every form also asks for the link to the student's LinkedIn post about the week, which is required. Answers are checked on the server against the questions as stored.
 
 Scores are entered on the dashboard and emailed to the student from there; the website does not show them.
 
 Setup: run `supabase/migrations/002_training_weeks.sql` and then `supabase/migrations/003_training_questions_scores.sql` once each in the Supabase SQL Editor. The first creates both tables and the public `training-notes` storage bucket that holds the screenshots; the second adds the questions, LinkedIn link and score columns.
+
+### Student login and classroom
+
+Registered students log in at `/training/login` with the email they registered with. The first time, the email is all they need: they choose a password (at least 8 characters, typed twice) and are logged in. After that they enter that password. `/training/classroom` lists every week of the class: published weeks link to their page and show whether the student has submitted, and the rest show the curriculum until they are published. The header on class pages shows "Student login", or "My Classroom" and "Log out" once logged in.
+
+"Forgot password?" (`/training/forgot`) emails a link to `/training/reset` through Resend. Each link works once, for one hour, and at most three are sent per student per hour. Setting a new password logs the student out on every other device. A student who never set a password can also use a reset link.
+
+Passwords are hashed with scrypt; sessions are random tokens in an `HttpOnly` cookie (`sm_student`, 30 days) and only their SHA-256 is stored. Ten wrong passwords in a row lock that login for 15 minutes. The API is under `/api/training/auth/` (`lookup`, `setup`, `login`, `logout`, `forgot`, `reset`). Because the first password needs only the registered email, someone who knows a student's email could set it first; the student then uses "Forgot password?", which only reaches their inbox, and that logs the other person out.
+
+Setup: run `supabase/migrations/004_training_accounts.sql` once in the Supabase SQL Editor, after the three above. Reset emails use the same Resend variables as the confirmation email, and their links point at `NEXT_PUBLIC_SITE_URL` (default `https://www.scalematrixai.com`).
 
 ## Embedded booking
 

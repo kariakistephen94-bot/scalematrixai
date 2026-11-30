@@ -1,4 +1,8 @@
 import { isApplicationOriginAllowed } from "../../../../lib/application-origin.js";
+import {
+  readSessionToken,
+  sessionStudent,
+} from "../../../../lib/training-auth.js";
 import { trainingDb } from "../../../../lib/training-db.js";
 import {
   MAX_SUBMISSIONS_PER_WEEK,
@@ -16,8 +20,17 @@ async function rows(path) {
   return response.json();
 }
 
+const loggedOut = () =>
+  json(
+    {
+      error: "Your login has expired. Log in again to submit your work.",
+      loggedOut: true,
+    },
+    401,
+  );
+
 // Assignment and project submissions from /training/week-N.
-// Only registered students can submit: the email must match a class registration.
+// Only logged-in students can submit; the work is saved against the student the session belongs to.
 export async function POST(request) {
   if (!isApplicationOriginAllowed(request))
     return json(
@@ -37,19 +50,23 @@ export async function POST(request) {
   if (data && typeof data.website === "string" && data.website.trim())
     return json({ success: true });
 
-  const identity = parseIdentity(data);
-  if (identity.error) return json({ error: identity.error }, 400);
-  const { week, email } = identity;
+  const token = readSessionToken(request.headers.get("cookie"));
+  if (!token) return loggedOut();
 
   try {
-    const [weeks, students] = await Promise.all([
-      rows(
-        `sm_training_weeks?week=eq.${week}&published=is.true&select=week,questions`,
-      ),
-      rows(
-        `sm_training_registrations?email=eq.${encodeURIComponent(email)}&select=id,name`,
-      ),
-    ]);
+    const student = await sessionStudent(token);
+    if (!student) return loggedOut();
+    // The email always comes from the login, never from what the page sent.
+    data =
+      data && typeof data === "object"
+        ? { ...data, email: student.email }
+        : data;
+    const identity = parseIdentity(data);
+    if (identity.error) return json({ error: identity.error }, 400);
+    const { week } = identity;
+    const weeks = await rows(
+      `sm_training_weeks?week=eq.${week}&published=is.true&select=week,questions`,
+    );
     if (!weeks.length)
       return json(
         { error: `Week ${week} is not open for submissions yet.` },
@@ -59,16 +76,6 @@ export async function POST(request) {
     const { submission, error } = parseSubmission(data, weeks[0].questions);
     if (error) return json({ error }, 400);
     const { body, links, linkedin_url, answers } = submission;
-    if (!students.length)
-      return json(
-        {
-          error:
-            "We couldn’t find a class registration with that email. Use the email you registered with, or register for the class first.",
-          unregistered: true,
-        },
-        404,
-      );
-    const student = students[0];
     const earlier = await rows(
       `sm_training_submissions?week=eq.${week}&registration_id=eq.${student.id}&select=id`,
     );

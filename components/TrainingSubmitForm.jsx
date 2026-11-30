@@ -1,20 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { REGISTER_PATH, REGISTRATION_OPEN } from "../lib/training.js";
+import { useState } from "react";
+import { LOGIN_PATH } from "../lib/training-login.js";
 import {
   SUBMISSION_LIMITS,
-  parseIdentity,
   parseSubmission,
+  weekPath,
 } from "../lib/training-weeks.js";
-
-const EMAIL_KEY = "sm-training-email";
-
-function remember(email) {
-  try {
-    window.localStorage.setItem(EMAIL_KEY, email);
-  } catch {}
-}
 
 // One question written on the dashboard: its wording, an optional picture, and the right kind of answer box.
 function Question({ question, value, onChange }) {
@@ -99,41 +91,17 @@ function Question({ question, value, onChange }) {
   );
 }
 
-export default function TrainingSubmitForm({ week, questions = [] }) {
-  const [email, setEmail] = useState("");
-  const [saved, setSaved] = useState(false);
+// `email` is the logged-in student's; the server takes it from the login, not from this form.
+export default function TrainingSubmitForm({ week, email, questions = [] }) {
   const [body, setBody] = useState("");
   const [links, setLinks] = useState([""]);
   const [linkedin, setLinkedin] = useState("");
   const [answers, setAnswers] = useState({});
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [unregistered, setUnregistered] = useState(false);
+  const [loggedOut, setLoggedOut] = useState(false);
   const [done, setDone] = useState(null);
   const custom = questions.length > 0;
-
-  // The email is kept on this device only, so a student types it once across the weeks.
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(EMAIL_KEY) || "";
-      setEmail(stored);
-      setSaved(Boolean(stored));
-    } catch {}
-  }, []);
-
-  function keepEmail() {
-    const checked = parseIdentity({ week, email });
-    if (checked.error) return;
-    remember(checked.email);
-    setSaved(true);
-  }
-  function forgetEmail() {
-    try {
-      window.localStorage.removeItem(EMAIL_KEY);
-    } catch {}
-    setEmail("");
-    setSaved(false);
-  }
 
   const setLink = (index, value) =>
     setLinks(links.map((link, i) => (i === index ? value : link)));
@@ -152,7 +120,7 @@ export default function TrainingSubmitForm({ week, questions = [] }) {
       website: new FormData(event.currentTarget).get("website"),
     };
     const checked = parseSubmission(data, questions);
-    setUnregistered(false);
+    setLoggedOut(false);
     if (checked.error) return setError(checked.error);
     setError("");
     setPending(true);
@@ -167,10 +135,8 @@ export default function TrainingSubmitForm({ week, questions = [] }) {
         setError(
           result.error || "We couldn’t save your submission. Try again.",
         );
-        setUnregistered(Boolean(result.unregistered));
+        setLoggedOut(Boolean(result.loggedOut));
       } else {
-        remember(checked.submission.email);
-        setSaved(true);
         setDone(result);
       }
     } catch {
@@ -217,30 +183,9 @@ export default function TrainingSubmitForm({ week, questions = [] }) {
 
   return (
     <form className="tr-form" onSubmit={submit} noValidate>
-      <label>
-        Email you registered with
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value);
-            setSaved(false);
-          }}
-          onBlur={keepEmail}
-          maxLength={SUBMISSION_LIMITS.email}
-          autoComplete="email"
-          placeholder="you@example.com"
-          required
-        />
-        {saved && (
-          <span className="tr-qhelp">
-            Saved on this device for next time.{" "}
-            <button type="button" className="tr-inline" onClick={forgetEmail}>
-              Use a different email
-            </button>
-          </span>
-        )}
-      </label>
+      <p className="tr-loginas">
+        Submitting as <strong>{email}</strong>
+      </p>
 
       {questions.map((question) => (
         <Question
@@ -332,12 +277,19 @@ export default function TrainingSubmitForm({ week, questions = [] }) {
       </label>
       <p className="tr-formerror" role="alert">
         {error}{" "}
-        {unregistered &&
-          (REGISTRATION_OPEN ? (
-            <a href={REGISTER_PATH}>Register for the class →</a>
-          ) : (
-            <span>(Registration for this class has closed)</span>
-          ))}
+        {loggedOut && (
+          <>
+            {/* A new tab keeps the answers typed here; submit again once logged in. */}
+            <a
+              href={`${LOGIN_PATH}?next=${encodeURIComponent(weekPath(week))}`}
+              target="_blank"
+              rel="noopener"
+            >
+              Log in again in a new tab
+            </a>
+            , then come back and submit.
+          </>
+        )}
       </p>
       <button className="button primary" type="submit" disabled={pending}>
         {pending ? "Submitting…" : `Submit Week ${week} work`}

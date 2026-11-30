@@ -33,10 +33,16 @@ const questions = [
   },
   { id: "q4", type: "link", label: "Screen recording", required: false },
 ];
-const request = (body, origin = "http://localhost:3000") =>
+// The login cookie of a logged-in student.
+const TOKEN = "t".repeat(43);
+const request = (
+  body,
+  origin = "http://localhost:3000",
+  cookie = `sm_student=${TOKEN}`,
+) =>
   new Request("http://localhost:3000/api/training/submissions", {
     method: "POST",
-    headers: { origin },
+    headers: { origin, ...(cookie ? { cookie } : {}) },
     body: JSON.stringify(body),
   });
 
@@ -76,11 +82,19 @@ function database(state) {
       return Response.json(
         state.published ? [{ week: 1, questions: state.questions || [] }] : [],
       );
-    if (table === "sm_training_registrations")
+    if (table === "sm_training_sessions")
       return Response.json(
-        searchParams.get("email") === "eq.ada@example.com"
-          ? [{ id: "reg-1", name: "Ada Okafor" }]
-          : [],
+        state.loggedOut
+          ? []
+          : [
+              {
+                registration: {
+                  id: "reg-1",
+                  email: "ada@example.com",
+                  name: "Ada Okafor",
+                },
+              },
+            ],
       );
     return Response.json(Array.from({ length: state.earlier }, () => ({})));
   };
@@ -139,7 +153,7 @@ test("a submission needs text or a link, and only real links", () => {
   );
 });
 
-test("only registered students can submit to a published week", async (t) => {
+test("only logged-in students can submit to a published week", async (t) => {
   useEnv(t, {
     SUPABASE_URL: "https://db.test/",
     SUPABASE_SECRET_KEY: "sb_secret_x",
@@ -162,12 +176,16 @@ test("only registered students can submit to a published week", async (t) => {
   assert.equal(calls.length, before);
   assert.equal(state.saved.length, 0);
 
-  const stranger = await POST(request({ ...data, email: "who@example.com" }));
-  assert.equal(stranger.status, 404);
-  assert.equal((await stranger.json()).unregistered, true);
+  const anonymous = await POST(request(data, undefined, null));
+  assert.equal(anonymous.status, 401);
+  assert.equal((await anonymous.json()).loggedOut, true);
+  state.loggedOut = true;
+  assert.equal((await POST(request(data))).status, 401);
+  state.loggedOut = false;
   assert.equal(state.saved.length, 0);
 
-  const first = await POST(request(data));
+  // The work is saved against the login, whatever email the page sends.
+  const first = await POST(request({ ...data, email: "who@example.com" }));
   assert.deepEqual(await first.json(), {
     success: true,
     name: "Ada",

@@ -15,6 +15,7 @@ import {
   PORTFOLIO,
   TRAINING_FAQ,
 } from "../../lib/training.js";
+import { LOGIN_PATH } from "../../lib/training-login.js";
 import "./training.css";
 
 export const metadata = {
@@ -93,6 +94,10 @@ export default function Training() {
               See the curriculum ↓
             </a>
           </div>
+          <p className="tr-studentlink" data-reveal style={{ "--d": "360ms" }}>
+            Already registered?{" "}
+            <a href={LOGIN_PATH}>Log in to your classroom →</a>
+          </p>
           <dl className="tr-facts" data-reveal style={{ "--d": "400ms" }}>
             {FACTS.map(({ value, unit, label }) => (
               <div key={label}>
@@ -284,7 +289,9 @@ export default function Training() {
               Register For The Free Course
             </JoinButton>
             <p className="micro">
-              <span className={REGISTRATION_OPEN ? "tinygreen" : "tinyred"}></span>
+              <span
+                className={REGISTRATION_OPEN ? "tinygreen" : "tinyred"}
+              ></span>
               {REGISTRATION_OPEN
                 ? "Takes about a minute. 100% free."
                 : `Registration has closed. Classes start ${START_DATE}.`}

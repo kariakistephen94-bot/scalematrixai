@@ -1,13 +1,13 @@
 import { notFound } from "next/navigation";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import Header from "../../../components/Header";
-import Footer from "../../../components/Footer";
-import MotionProvider from "../../../components/MotionProvider";
+import TrainingShell from "../../../components/TrainingShell";
 import LessonVideo from "../../../components/LessonVideo";
 import TrainingSubmitForm from "../../../components/TrainingSubmitForm";
 import { publishedWeek, publishedWeeks } from "../../../lib/training-db.js";
 import { TRAINING_TITLE } from "../../../lib/training.js";
+import { CLASSROOM_PATH } from "../../../lib/training-login.js";
+import { requireStudent } from "../../../lib/training-student.js";
 import {
   weekFromSlug,
   weekPath,
@@ -17,7 +17,7 @@ import "../training.css";
 
 export const viewport = { themeColor: "#f5f3ff" };
 
-// Class pages are for students with the link, not for search results.
+// Class pages are for logged-in students, not for search results.
 export async function generateMetadata({ params }) {
   const week = weekFromSlug((await params).week);
   if (!week) return {};
@@ -53,30 +53,17 @@ const Notes = ({ children }) => (
   </div>
 );
 
-function Shell({ children }) {
-  return (
-    <>
-      <MotionProvider />
-      <div className="atmosphere" aria-hidden="true">
-        <span></span>
-        <span></span>
-        <span></span>
-      </div>
-      <a className="skip" href="#lesson">
-        Skip to lesson
-      </a>
-      <Header page="training" />
-      <main className="tr" id="lesson">
-        {children}
-      </main>
-      <Footer policies={false} />
-    </>
-  );
-}
+const Shell = ({ children, student }) => (
+  <TrainingShell skip="Skip to lesson" student={student}>
+    {children}
+  </TrainingShell>
+);
 
 export default async function TrainingWeek({ params }) {
   const number = weekFromSlug((await params).week);
   if (!number) notFound();
+  // Only logged-in students see the class material. Logging in comes straight back here.
+  const student = await requireStudent(weekPath(number));
   const [{ week, unavailable }, weeks] = await Promise.all([
     publishedWeek(number),
     publishedWeeks(),
@@ -84,7 +71,7 @@ export default async function TrainingWeek({ params }) {
 
   if (!week) {
     return (
-      <Shell>
+      <Shell student={student}>
         <section className="wrap tr-week">
           <div className="eyebrow">
             <span>⚡</span>
@@ -104,7 +91,7 @@ export default async function TrainingWeek({ params }) {
           <p className="lede">
             {unavailable
               ? "We couldn’t load this week’s material just now. Please try again in a few minutes."
-              : "The recording, lecture notes and assignment will appear here once the class has run. The link will be shared in the community group."}
+              : "The recording, lecture notes and assignment will appear here once the class has run. They’ll show up in your classroom as soon as they’re ready."}
           </p>
           <WeekNav weeks={weeks} current={number} />
         </section>
@@ -117,7 +104,7 @@ export default async function TrainingWeek({ params }) {
     .filter((video) => video.id);
 
   return (
-    <Shell>
+    <Shell student={student}>
       <section className="wrap tr-week">
         <div className="eyebrow">
           <span>⚡</span>
@@ -184,6 +171,7 @@ export default async function TrainingWeek({ params }) {
           </div>
           <TrainingSubmitForm
             week={week.week}
+            email={student.email}
             questions={Array.isArray(week.questions) ? week.questions : []}
           />
         </div>
@@ -197,10 +185,10 @@ export default async function TrainingWeek({ params }) {
 }
 
 function WeekNav({ weeks, current }) {
-  if (!weeks.length) return null;
   return (
     <nav className="tr-weeknav" aria-label="Published weeks">
       <span>ALL WEEKS</span>
+      <a href={CLASSROOM_PATH}>← Your classroom</a>
       {weeks.map(({ week, title }) => (
         <a
           key={week}
