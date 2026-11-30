@@ -12,7 +12,7 @@ import {
 
 export function isRegistrationOpen() {
   if (process.env.REGISTRATION_OPEN !== undefined) {
-    return process.env.REGISTRATION_OPEN === "false";
+    return process.env.REGISTRATION_OPEN === "true";
   }
   return REGISTRATION_OPEN;
 }
