@@ -404,8 +404,31 @@
   }
 }
 @media (max-width: 760px) {
+  html:has(main.tr) .brand .wordmark {
+    width: clamp(114px, 31vw, 180px);
+  }
+  html:has(main.tr) .site-header .button.small {
+    min-height: 38px;
+    padding: 8px 12px;
+    gap: 6px;
+    font-size: 12.5px;
+  }
+  html:has(main.tr) .navright {
+    gap: 10px;
+  }
+  html:has(main.tr) .navlogin {
+    font-size: 13px;
+  }
   .tr-hero {
-    padding-top: 108px;
+    padding-top: 118px;
+  }
+  .tr-register,
+  .tr-week {
+    padding-top: 122px;
+  }
+  .tr-phasemeta {
+    flex-wrap: wrap;
+    white-space: normal;
   }
   .tr-hero h1 {
     font-size: clamp(36px, 10.4vw, 56px);
@@ -581,6 +604,10 @@ html:has(main.tr) .tr-phases summary:focus-visible {
 .tr-start {
   display: flex;
   width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
   align-items: center;
   gap: 10px;
   margin: 0 auto 22px;
@@ -1322,8 +1349,5 @@ html:has(main.tr) .tr-phases summary:focus-visible {
   .tr-classstatus {
     align-items: flex-start;
     text-align: left;
-  }
-  .navright {
-    gap: 14px;
   }
 }
