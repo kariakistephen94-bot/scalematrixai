@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LOGIN_PATH } from "../lib/training-login.js";
 import {
   SUBMISSION_LIMITS,
+  clearDraft,
+  draftStorageKey,
+  hasDraftContent,
   parseSubmission,
+  readDraft,
   weekPath,
+  writeDraft,
 } from "../lib/training-weeks.js";
 
 // One question written on the dashboard: its wording, an optional picture, and the right kind of answer box.
@@ -97,11 +102,45 @@ export default function TrainingSubmitForm({ week, email, questions = [] }) {
   const [links, setLinks] = useState([""]);
   const [linkedin, setLinkedin] = useState("");
   const [answers, setAnswers] = useState({});
+  const [hydratedKey, setHydratedKey] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [loggedOut, setLoggedOut] = useState(false);
   const [done, setDone] = useState(null);
   const custom = questions.length > 0;
+  const storageKey = draftStorageKey(week, email);
+  const hasDraft = hasDraftContent({ body, links, linkedin, answers });
+
+  useEffect(() => {
+    const saved = readDraft(storageKey);
+    if (saved) {
+      setBody(saved.body);
+      setLinks(saved.links);
+      setLinkedin(saved.linkedin);
+      setAnswers(saved.answers);
+    } else {
+      setBody("");
+      setLinks([""]);
+      setLinkedin("");
+      setAnswers({});
+    }
+    setHydratedKey(storageKey);
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (hydratedKey !== storageKey || done) return;
+    writeDraft(storageKey, { body, links, linkedin, answers });
+  }, [hydratedKey, storageKey, body, links, linkedin, answers, done]);
+
+  function discardDraft() {
+    clearDraft(storageKey);
+    setBody("");
+    setLinks([""]);
+    setLinkedin("");
+    setAnswers({});
+    setError("");
+    setLoggedOut(false);
+  }
 
   const setLink = (index, value) =>
     setLinks(links.map((link, i) => (i === index ? value : link)));
@@ -137,6 +176,11 @@ export default function TrainingSubmitForm({ week, email, questions = [] }) {
         );
         setLoggedOut(Boolean(result.loggedOut));
       } else {
+        clearDraft(storageKey);
+        setBody("");
+        setLinks([""]);
+        setLinkedin("");
+        setAnswers({});
         setDone(result);
       }
     } catch {
@@ -295,6 +339,18 @@ export default function TrainingSubmitForm({ week, email, questions = [] }) {
         {pending ? "Submitting…" : `Submit Week ${week} work`}
         <span>→</span>
       </button>
+      <small className="tr-formnote">
+        {hasDraft ? (
+          <>
+            Your progress is saved on this device until you submit.{" "}
+            <button type="button" className="tr-inline" onClick={discardDraft}>
+              Clear draft
+            </button>
+          </>
+        ) : (
+          "Your progress is saved on this device as you type, so reloading won’t lose your work."
+        )}
+      </small>
     </form>
   );
 }

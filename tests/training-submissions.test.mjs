@@ -2,9 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { POST } from "../app/api/training/submissions/route.js";
 import {
+  clearDraft,
+  draftStorageKey,
+  hasDraftContent,
   linkedInUrl,
   parseSubmission,
+  readDraft,
   weekFromSlug,
+  writeDraft,
   youtubeId,
 } from "../lib/training-weeks.js";
 
@@ -293,4 +298,64 @@ test("the server checks answers against the stored questions", async (t) => {
     state.saved[0].answers.map((answer) => answer.value),
     ["Bot", "Gemini"],
   );
+});
+
+test("assignment drafts persist per week and student until cleared", () => {
+  const store = new Map();
+  const storage = {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => store.set(key, String(value)),
+    removeItem: (key) => store.delete(key),
+  };
+
+  const w1Ada = draftStorageKey(1, "Ada@Example.com");
+  const w2Ada = draftStorageKey(2, "ada@example.com");
+  const w1Bob = draftStorageKey(1, "bob@example.com");
+  assert.equal(w1Ada, "sm-training-draft:w1:ada@example.com");
+  assert.notEqual(w1Ada, w2Ada);
+  assert.notEqual(w1Ada, w1Bob);
+
+  // Blank or whitespace-only drafts are not persisted.
+  writeDraft(
+    w1Ada,
+    { body: "   ", links: [" "], linkedin: "", answers: { q1: "  " } },
+    storage,
+  );
+  assert.equal(store.has(w1Ada), false);
+  assert.equal(readDraft(w1Ada, storage), null);
+
+  // Real progress is saved and restored cleanly.
+  writeDraft(
+    w1Ada,
+    {
+      body: "Built an AI research assistant",
+      links: ["https://www.loom.com/share/123", ""],
+      linkedin: "https://www.linkedin.com/posts/ada-123",
+      answers: { q1: "Bot", q3: ["n8n", "Make"] },
+    },
+    storage,
+  );
+  assert.equal(hasDraftContent(readDraft(w1Ada, storage)), true);
+  assert.deepEqual(readDraft(w1Ada, storage), {
+    body: "Built an AI research assistant",
+    links: ["https://www.loom.com/share/123", ""],
+    linkedin: "https://www.linkedin.com/posts/ada-123",
+    answers: { q1: "Bot", q3: ["n8n", "Make"] },
+  });
+  assert.equal(readDraft(w2Ada, storage), null);
+  assert.equal(readDraft(w1Bob, storage), null);
+
+  // Corrupted JSON in storage does not crash reads.
+  store.set(w1Ada, "{bad json");
+  assert.equal(readDraft(w1Ada, storage), null);
+
+  // Clearing on successful submission removes the saved draft.
+  writeDraft(
+    w1Ada,
+    { linkedin: "https://www.linkedin.com/posts/ada-123" },
+    storage,
+  );
+  assert.ok(readDraft(w1Ada, storage));
+  clearDraft(w1Ada, storage);
+  assert.equal(readDraft(w1Ada, storage), null);
 });
