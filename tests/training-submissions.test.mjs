@@ -248,6 +248,28 @@ test("every submission needs a LinkedIn post link", () => {
   assert.equal(linkedInUrl("https://linkedin.com.evil.example/x"), null);
 });
 
+test("a pasted link is found among invisible characters and text around it", () => {
+  const post =
+    "https://www.linkedin.com/posts/ada_ai-activity-7401234567890123456-AbCd?utm_source=share";
+  const pick = (link) =>
+    parseSubmission(
+      { ...data, body: "", links: [], answers: { q4: link } },
+      [{ ...questions[3], required: true }],
+    );
+  for (const pasted of [
+    `\u200B${post}`,
+    `\u200E${post}`,
+    `\u2068${post}\u2069`,
+    `Check out my post ${post}`,
+    `${post}.`,
+    `(${post})`,
+  ])
+    assert.equal(pick(pasted).submission?.answers[0].value, post, pasted);
+  assert.equal(linkedInUrl(`\u200B${post}`), post);
+  assert.match(pick("my linkedin post").error, /not one we can open/);
+  assert.match(pick("javascript:alert(1)").error, /not one we can open/);
+});
+
 test("answers are checked against the week's questions", () => {
   const answers = { q1: " A research bot ", q2: "Claude", q3: ["Make", "n8n"] };
   const sent = { ...data, body: "", links: [], answers };
