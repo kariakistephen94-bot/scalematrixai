@@ -856,6 +856,75 @@ html:has(main.tr) .tr-phases summary:focus-visible {
 .tr-lesson > .sectionlabel {
   margin-bottom: 20px;
 }
+.tr-assignbox {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+}
+.tr-assignbox > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: clamp(18px, 3vw, 28px);
+  cursor: pointer;
+  list-style: none;
+}
+.tr-assignbox > summary::-webkit-details-marker {
+  display: none;
+}
+.tr-assignbox > summary:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 4px;
+  border-radius: 18px;
+}
+.tr-assignhead {
+  display: grid;
+  gap: 12px;
+}
+.tr-assigntitle {
+  font-size: clamp(20px, 2.6vw, 28px);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.tr-assigntoggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  transition: border-color 0.3s;
+}
+.tr-assigntoggle::before {
+  content: "Open";
+}
+.tr-assigntoggle::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.3s var(--ease);
+}
+.tr-assignbox > summary:hover .tr-assigntoggle {
+  border-color: var(--violet);
+}
+.tr-assignbox[open] .tr-assigntoggle::before {
+  content: "Close";
+}
+.tr-assignbox[open] .tr-assigntoggle::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+.tr-assignbox > .tr-assign {
+  padding: 0 clamp(18px, 3vw, 28px) clamp(18px, 3vw, 28px);
+}
 
 .tr-videos {
   display: grid;

@@ -97,7 +97,14 @@ function Question({ question, value, onChange }) {
 }
 
 // `email` is the logged-in student's; the server takes it from the login, not from this form.
-export default function TrainingSubmitForm({ week, email, questions = [] }) {
+// `assignment` is which of the week's assignments this form is for; `several` is true when the week has more than one.
+export default function TrainingSubmitForm({
+  week,
+  email,
+  questions = [],
+  assignment = 1,
+  several = false,
+}) {
   const [body, setBody] = useState("");
   const [links, setLinks] = useState([""]);
   const [linkedin, setLinkedin] = useState("");
@@ -108,7 +115,10 @@ export default function TrainingSubmitForm({ week, email, questions = [] }) {
   const [loggedOut, setLoggedOut] = useState(false);
   const [done, setDone] = useState(null);
   const custom = questions.length > 0;
-  const storageKey = draftStorageKey(week, email);
+  const storageKey = draftStorageKey(week, email, assignment);
+  const work = several
+    ? `Week ${week} Assignment ${assignment}`
+    : `Week ${week} work`;
   const hasDraft = hasDraftContent({ body, links, linkedin, answers });
 
   useEffect(() => {
@@ -151,6 +161,7 @@ export default function TrainingSubmitForm({ week, email, questions = [] }) {
     event.preventDefault();
     const data = {
       week,
+      assignment,
       email,
       body: custom ? "" : body,
       links: custom ? [] : links,
@@ -198,7 +209,7 @@ export default function TrainingSubmitForm({ week, email, questions = [] }) {
         </span>
         <h2>{done.name ? `Submitted, ${done.name}.` : "Submitted."}</h2>
         <p>
-          Your Week {week} work is in.{" "}
+          Your {work} is in.{" "}
           {done.resubmission
             ? "It was added to what you sent earlier; we mark your latest one."
             : "You can send an updated version from this page if you improve it."}
@@ -298,22 +309,24 @@ export default function TrainingSubmitForm({ week, email, questions = [] }) {
         </>
       )}
 
-      <label>
-        Link to your LinkedIn post
-        <span className="tr-qhelp">
-          Every assignment comes with a LinkedIn post about what you learned
-          this week. Publish it, choose “Copy link to post”, and paste it here.
-        </span>
-        <input
-          type="url"
-          inputMode="url"
-          value={linkedin}
-          onChange={(e) => setLinkedin(e.target.value)}
-          maxLength={SUBMISSION_LIMITS.link}
-          placeholder="https://www.linkedin.com/posts/…"
-          required
-        />
-      </label>
+      {assignment === 1 && (
+        <label>
+          Link to your LinkedIn post
+          <span className="tr-qhelp">
+            Every week comes with a LinkedIn post about what you learned.
+            Publish it, choose “Copy link to post”, and paste it here.
+          </span>
+          <input
+            type="url"
+            inputMode="url"
+            value={linkedin}
+            onChange={(e) => setLinkedin(e.target.value)}
+            maxLength={SUBMISSION_LIMITS.link}
+            placeholder="https://www.linkedin.com/posts/…"
+            required
+          />
+        </label>
+      )}
 
       <label className="tr-trap" aria-hidden="true">
         Website
@@ -336,7 +349,7 @@ export default function TrainingSubmitForm({ week, email, questions = [] }) {
         )}
       </p>
       <button className="button primary" type="submit" disabled={pending}>
-        {pending ? "Submitting…" : `Submit Week ${week} work`}
+        {pending ? "Submitting…" : `Submit ${work}`}
         <span>→</span>
       </button>
       <small className="tr-formnote">

@@ -83,10 +83,17 @@ function database(state) {
       state.saved.push(JSON.parse(init.body));
       return new Response(null, { status: 201 });
     }
-    if (table === "sm_training_weeks")
-      return Response.json(
-        state.published ? [{ week: 1, questions: state.questions || [] }] : [],
-      );
+    if (table === "sm_training_weeks") {
+      // `legacy` is a database that has not had migration 005 yet.
+      const wantsExtras = searchParams
+        .get("select")
+        .includes("extra_assignments");
+      if (state.legacy && wantsExtras)
+        return Response.json({ code: "42703" }, { status: 400 });
+      const week = { week: 1, questions: state.questions || [] };
+      if (wantsExtras) week.extra_assignments = state.extras || [];
+      return Response.json(state.published ? [week] : []);
+    }
     if (table === "sm_training_sessions")
       return Response.json(
         state.loggedOut
@@ -138,6 +145,7 @@ test("week links and YouTube links are recognised", () => {
 test("a submission needs text or a link, and only real links", () => {
   assert.deepEqual(parseSubmission(data).submission, {
     week: 1,
+    assignment: 1,
     email: "ada@example.com",
     body: "My research assistant prompt.",
     links: ["https://www.loom.com/share/abc"],
@@ -204,6 +212,7 @@ test("only logged-in students can submit to a published week", async (t) => {
       links: ["https://www.loom.com/share/abc"],
       linkedin_url: "https://www.linkedin.com/posts/ada_activity-123",
       answers: [],
+      assignment_no: 1,
     },
   ]);
   const insert = calls.at(-1);
@@ -297,6 +306,54 @@ test("answers are checked against the week's questions", () => {
   assert.match(bad({ q4: "loom.com/x" }), /Screen recording/);
   assert.equal(bad({ q4: "https://loom.com/share/x", q3: [] }), undefined);
   assert.match(bad({ q1: "x".repeat(301) }), /too long/);
+});
+
+test("a week can have more than one assignment", async (t) => {
+  useEnv(t, {
+    SUPABASE_URL: "https://db.test",
+    SUPABASE_SECRET_KEY: "sb_secret_x",
+  });
+  const extras = [{ title: "Build a bot", questions, max_score: 20 }];
+  const state = { published: true, earlier: 0, saved: [], extras };
+  const calls = database(state);
+  // Assignment 2 has its own questions and does not ask for the LinkedIn post again.
+  const second = {
+    week: 1,
+    assignment: 2,
+    answers: { q1: "Bot", q2: "Claude" },
+  };
+  assert.equal(
+    (await POST(request({ ...second, answers: { q1: "Bot" } }))).status,
+    400,
+  );
+  assert.equal((await POST(request(second))).status, 200);
+  assert.equal(state.saved[0].assignment_no, 2);
+  assert.equal(state.saved[0].linkedin_url, "");
+  assert.deepEqual(
+    state.saved[0].answers.map((answer) => answer.value),
+    ["Bot", "Claude"],
+  );
+  // Earlier submissions are counted for this assignment only.
+  const counted = calls.findLast(
+    (call) =>
+      call.table === "sm_training_submissions" && call.method !== "POST",
+  );
+  assert.equal(counted.searchParams.get("assignment_no"), "eq.2");
+  assert.equal((await POST(request({ ...second, assignment: 3 }))).status, 404);
+  assert.equal((await POST(request({ ...second, assignment: 0 }))).status, 400);
+  // Assignment 1 still needs the LinkedIn post.
+  assert.equal((await POST(request({ ...data, linkedin: "" }))).status, 400);
+  assert.equal(draftStorageKey(1, "A@x.com"), "sm-training-draft:w1:a@x.com");
+  assert.equal(
+    draftStorageKey(1, "A@x.com", 2),
+    "sm-training-draft:w1a2:a@x.com",
+  );
+
+  // Before migration 005 the week has its one assignment and nothing new is written.
+  state.legacy = true;
+  assert.equal((await POST(request(data))).status, 200);
+  assert.equal("assignment_no" in state.saved.at(-1), false);
+  assert.equal((await POST(request(second))).status, 404);
 });
 
 test("the server checks answers against the stored questions", async (t) => {

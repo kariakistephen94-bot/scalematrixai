@@ -4,11 +4,13 @@ import remarkGfm from "remark-gfm";
 import TrainingShell from "../../../components/TrainingShell";
 import LessonVideo from "../../../components/LessonVideo";
 import TrainingSubmitForm from "../../../components/TrainingSubmitForm";
+import AssignmentOpener from "../../../components/AssignmentOpener";
 import { publishedWeek, publishedWeeks } from "../../../lib/training-db.js";
 import { TRAINING_TITLE } from "../../../lib/training.js";
 import { CLASSROOM_PATH } from "../../../lib/training-login.js";
 import { requireStudent } from "../../../lib/training-student.js";
 import {
+  weekAssignments,
   weekFromSlug,
   weekPath,
   youtubeId,
@@ -102,6 +104,10 @@ export default async function TrainingWeek({ params }) {
   const videos = (Array.isArray(week.videos) ? week.videos : [])
     .map((video) => ({ id: youtubeId(video?.url), title: video?.title || "" }))
     .filter((video) => video.id);
+  const assignments = weekAssignments(week);
+  const several = assignments.length > 1;
+  // The first keeps #assignment, the address already shared with students.
+  const anchor = (no) => (no === 1 ? "assignment" : `assignment-${no}`);
 
   return (
     <Shell student={student}>
@@ -114,7 +120,11 @@ export default async function TrainingWeek({ params }) {
         <nav className="tr-jump" aria-label="On this page">
           {videos.length > 0 && <a href="#recording">Recording</a>}
           {week.notes && <a href="#notes">Lecture notes</a>}
-          <a href="#assignment">Assignment</a>
+          {assignments.map(({ no }) => (
+            <a key={no} href={`#${anchor(no)}`}>
+              {several ? `Assignment ${no}` : "Assignment"}
+            </a>
+          ))}
         </nav>
       </section>
 
@@ -156,26 +166,44 @@ export default async function TrainingWeek({ params }) {
         </section>
       )}
 
-      <section className="wrap tr-section tr-lesson" id="assignment">
-        <div className="sectionlabel">ASSIGNMENT</div>
-        <div className="tr-assign">
-          <div>
-            {week.assignment ? (
-              <Notes>{week.assignment}</Notes>
-            ) : (
-              <p className="sectionintro">
-                Submit this week’s assignment or project here. You can write
-                your answer, paste links, or both.
-              </p>
-            )}
-          </div>
-          <TrainingSubmitForm
-            week={week.week}
-            email={student.email}
-            questions={Array.isArray(week.questions) ? week.questions : []}
-          />
-        </div>
-      </section>
+      {assignments.map(({ no, title, assignment, questions }) => (
+        <section className="wrap tr-section tr-lesson" id={anchor(no)} key={no}>
+          <details className="tr-assignbox">
+            <summary>
+              <span className="tr-assignhead">
+                <span className="sectionlabel">
+                  {several
+                    ? `ASSIGNMENT ${no} OF ${assignments.length}`
+                    : "ASSIGNMENT"}
+                </span>
+                {title && <span className="tr-assigntitle">{title}</span>}
+              </span>
+              <span className="tr-assigntoggle" aria-hidden="true" />
+            </summary>
+            <div className="tr-assign">
+              <div>
+                {assignment ? (
+                  <Notes>{assignment}</Notes>
+                ) : (
+                  <p className="sectionintro">
+                    {several
+                      ? "Submit this assignment here. You can write your answer, paste links, or both."
+                      : "Submit this week’s assignment or project here. You can write your answer, paste links, or both."}
+                  </p>
+                )}
+              </div>
+              <TrainingSubmitForm
+                week={week.week}
+                email={student.email}
+                questions={questions}
+                assignment={no}
+                several={several}
+              />
+            </div>
+          </details>
+        </section>
+      ))}
+      {assignments.length > 0 && <AssignmentOpener />}
 
       <section className="wrap tr-section tr-lesson">
         <WeekNav weeks={weeks} current={week.week} />

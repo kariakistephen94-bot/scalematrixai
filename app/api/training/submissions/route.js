@@ -8,6 +8,7 @@ import {
   MAX_SUBMISSIONS_PER_WEEK,
   parseIdentity,
   parseSubmission,
+  weekAssignments,
 } from "../../../../lib/training-weeks.js";
 
 const json = (body, status = 200) => Response.json(body, { status });
@@ -63,27 +64,37 @@ export async function POST(request) {
         : data;
     const identity = parseIdentity(data);
     if (identity.error) return json({ error: identity.error }, 400);
-    const { week } = identity;
-    const weeks = await rows(
-      `sm_training_weeks?week=eq.${week}&published=is.true&select=week,questions`,
-    );
+    const { week, assignment } = identity;
+    const weekQuery = `sm_training_weeks?week=eq.${week}&published=is.true&select=week,questions`;
+    // Weeks carry several assignments once migration 005 has been run. Before that there is only Assignment 1.
+    let weeks = await rows(`${weekQuery},extra_assignments`).catch(() => null);
+    const several = Boolean(weeks);
+    if (!weeks) weeks = await rows(weekQuery);
     if (!weeks.length)
       return json(
         { error: `Week ${week} is not open for submissions yet.` },
         404,
       );
+    const chosen = weekAssignments(weeks[0])[assignment - 1];
+    if (!chosen)
+      return json(
+        {
+          error: `Week ${week} has no Assignment ${assignment}. Reload the page and try again.`,
+        },
+        404,
+      );
     // Answers are checked against the questions as they are now, not as the page had them when it loaded.
-    const { submission, error } = parseSubmission(data, weeks[0].questions);
+    const { submission, error } = parseSubmission(data, chosen.questions);
     if (error) return json({ error }, 400);
     const { body, links, linkedin_url, answers } = submission;
     const earlier = await rows(
-      `sm_training_submissions?week=eq.${week}&registration_id=eq.${student.id}&select=id`,
+      `sm_training_submissions?week=eq.${week}&registration_id=eq.${student.id}&select=id${several ? `&assignment_no=eq.${assignment}` : ""}`,
     );
     if (earlier.length >= MAX_SUBMISSIONS_PER_WEEK)
       return json(
         {
           error:
-            "You have already submitted several times for this week. Message us in the community if you need to send something else.",
+            "You have already submitted several times for this assignment. Message us in the community if you need to send something else.",
         },
         429,
       );
@@ -96,6 +107,7 @@ export async function POST(request) {
         links,
         linkedin_url,
         answers,
+        ...(several ? { assignment_no: assignment } : {}),
       },
       prefer: "return=minimal",
     });
