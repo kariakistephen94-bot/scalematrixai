@@ -257,6 +257,18 @@ test("every submission needs a LinkedIn post link", () => {
   assert.equal(linkedInUrl("https://linkedin.com.evil.example/x"), null);
 });
 
+test("a student with a restricted LinkedIn can submit without the post link", () => {
+  const exempt = { ...data, email: "Suhaymahnavid@gmail.com", linkedin: "" };
+  const { submission, error } = parseSubmission(exempt);
+  assert.equal(error, undefined);
+  assert.equal(submission.linkedin_url, "");
+  // A link they do paste is still checked.
+  assert.match(
+    parseSubmission({ ...exempt, linkedin: "https://x.com/a/status/1" }).error,
+    /not a LinkedIn link/,
+  );
+});
+
 test("a pasted link is found among invisible characters and text around it", () => {
   const post =
     "https://www.linkedin.com/posts/ada_ai-activity-7401234567890123456-AbCd?utm_source=share";

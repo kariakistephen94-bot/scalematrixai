@@ -7,6 +7,7 @@ import {
   clearDraft,
   draftStorageKey,
   hasDraftContent,
+  linkedInOptional,
   parseSubmission,
   readDraft,
   weekPath,
@@ -311,7 +312,8 @@ export default function TrainingSubmitForm({
 
       {assignment === 1 && (
         <label>
-          Link to your LinkedIn post
+          Link to your LinkedIn post{" "}
+          {linkedInOptional(email) && <small>Optional</small>}
           <span className="tr-qhelp">
             Every week comes with a LinkedIn post about what you learned.
             Publish it, choose “Copy link to post”, and paste it here.
@@ -323,7 +325,7 @@ export default function TrainingSubmitForm({
             onChange={(e) => setLinkedin(e.target.value)}
             maxLength={SUBMISSION_LIMITS.link}
             placeholder="https://www.linkedin.com/posts/…"
-            required
+            required={!linkedInOptional(email)}
           />
         </label>
       )}
