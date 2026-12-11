@@ -273,10 +273,9 @@ test("a pasted link is found among invisible characters and text around it", () 
   const post =
     "https://www.linkedin.com/posts/ada_ai-activity-7401234567890123456-AbCd?utm_source=share";
   const pick = (link) =>
-    parseSubmission(
-      { ...data, body: "", links: [], answers: { q4: link } },
-      [{ ...questions[3], required: true }],
-    );
+    parseSubmission({ ...data, body: "", links: [], answers: { q4: link } }, [
+      { ...questions[3], required: true },
+    ]);
   for (const pasted of [
     `\u200B${post}`,
     `\u200E${post}`,
@@ -318,6 +317,60 @@ test("answers are checked against the week's questions", () => {
   assert.match(bad({ q4: "loom.com/x" }), /Screen recording/);
   assert.equal(bad({ q4: "https://loom.com/share/x", q3: [] }), undefined);
   assert.match(bad({ q1: "x".repeat(301) }), /too long/);
+});
+
+test("an error names the box it is about, so the form can mark it in red", () => {
+  const answers = { q1: "Bot", q2: "Claude" };
+  const sent = { ...data, body: "", links: [], answers };
+  const fieldOf = (patch, qs = questions) =>
+    parseSubmission({ ...sent, ...patch }, qs).field;
+  assert.equal(fieldOf({ answers: { ...answers, q1: "" } }), "answer:q1");
+  assert.equal(
+    fieldOf({ answers: { ...answers, q1: "x".repeat(301) } }),
+    "answer:q1",
+  );
+  assert.equal(fieldOf({ answers: { ...answers, q2: "GPT" } }), "answer:q2");
+  assert.equal(fieldOf({ body: "x".repeat(5001) }, []), "body");
+  // The index is the link's place in the form, blank boxes included.
+  assert.equal(fieldOf({ links: ["", "not a link"] }, []), "link:1");
+  assert.equal(fieldOf({ linkedin: "" }, questions), "linkedin");
+  assert.equal(fieldOf({ week: 99 }), undefined);
+});
+
+test("a link just under the limit is not refused once it is cleaned", () => {
+  // Cleaning percent-encodes accented letters, which makes the link longer than what was pasted.
+  const pasted = `https://docs.google.com/d/caf${"é".repeat(400)}`;
+  assert.ok(pasted.length <= 500);
+  const { submission, error } = parseSubmission(
+    { ...data, body: "", links: [], answers: { q4: pasted } },
+    [{ ...questions[3], required: true }],
+  );
+  assert.equal(error, undefined);
+  assert.ok(submission.answers[0].value.length > 500);
+});
+
+test("a long assignment of many full answers is not refused as too large", async (t) => {
+  useEnv(t, {
+    SUPABASE_URL: "https://db.test",
+    SUPABASE_SECRET_KEY: "sb_secret_x",
+  });
+  // Like Week 2: 20 long questions. Each answer has line breaks and quotes, which JSON escapes.
+  const many = Array.from({ length: 20 }, (_, i) => ({
+    id: `l${i}`,
+    type: "long",
+    label: `Question ${i + 1}`,
+    required: true,
+  }));
+  const extras = [
+    { title: "Written questions", questions: many, max_score: 20 },
+  ];
+  const state = { published: true, earlier: 0, saved: [], extras };
+  database(state);
+  const answer = 'A "quoted" line.\n'.repeat(250).slice(0, 4000);
+  const answers = Object.fromEntries(many.map(({ id }) => [id, answer]));
+  const response = await POST(request({ week: 1, assignment: 2, answers }));
+  assert.equal(response.status, 200, (await response.clone().json()).error);
+  assert.equal(state.saved[0].answers.length, 20);
 });
 
 test("a week can have more than one assignment", async (t) => {

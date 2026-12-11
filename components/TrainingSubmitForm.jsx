@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LOGIN_PATH } from "../lib/training-login.js";
 import {
   SUBMISSION_LIMITS,
+  answerLimit,
   clearDraft,
   draftStorageKey,
   hasDraftContent,
@@ -14,9 +15,42 @@ import {
   writeDraft,
 } from "../lib/training-weeks.js";
 
+// How much of a box's limit is used, shown under it. Turns red near the limit and past it.
+function Counter({ value, limit }) {
+  const used = String(value || "").length;
+  const state = used > limit ? " over" : used > limit * 0.9 ? " near" : "";
+  return (
+    <span className={`tr-count${state}`}>
+      {used.toLocaleString()} / {limit.toLocaleString()} characters
+    </span>
+  );
+}
+
+// The message under a box the last submit attempt found a problem with.
+function FieldError({ id, message }) {
+  return message ? (
+    <span className="tr-fielderror" id={id}>
+      {message}
+    </span>
+  ) : null;
+}
+
+// Props that mark a box as the one with the error, for screen readers too.
+const invalidProps = (message, errorId) =>
+  message
+    ? {
+        "aria-invalid": true,
+        "aria-describedby": errorId,
+        className: "tr-invalid",
+      }
+    : {};
+
 // One question written on the dashboard: its wording, an optional picture, and the right kind of answer box.
-function Question({ question, value, onChange }) {
+// `error` is the message for this question from the last submit attempt, if any.
+function Question({ question, value, onChange, error }) {
   const { id, type, label, help, image, required } = question;
+  const field = `answer:${id}`;
+  const errorId = `err-${id}`;
   const options = Array.isArray(question.options) ? question.options : [];
   const heading = (
     <>
@@ -38,7 +72,11 @@ function Question({ question, value, onChange }) {
     const many = type === "checkboxes";
     const ticked = many ? (Array.isArray(value) ? value : []) : value;
     return (
-      <fieldset>
+      <fieldset
+        data-field={field}
+        className={error ? "tr-invalid-group" : undefined}
+        aria-describedby={error ? errorId : undefined}
+      >
         <legend>{heading}</legend>
         {extras}
         {options.map((option) => (
@@ -61,20 +99,23 @@ function Question({ question, value, onChange }) {
             <span>{option}</span>
           </label>
         ))}
+        <FieldError id={errorId} message={error} />
       </fieldset>
     );
   }
+  const limit = answerLimit(type);
   const shared = {
     value: value || "",
     onChange: (e) => onChange(e.target.value),
     required,
+    ...invalidProps(error, errorId),
   };
   return (
-    <label>
+    <label data-field={field}>
       {heading}
       {extras}
       {type === "long" ? (
-        <textarea {...shared} rows={5} maxLength={5000}></textarea>
+        <textarea {...shared} rows={5} maxLength={limit}></textarea>
       ) : type === "dropdown" ? (
         <select {...shared}>
           <option value="">Choose…</option>
@@ -87,11 +128,15 @@ function Question({ question, value, onChange }) {
           {...shared}
           type="url"
           inputMode="url"
-          maxLength={SUBMISSION_LIMITS.link}
+          maxLength={limit}
           placeholder="https://"
         />
       ) : (
-        <input {...shared} maxLength={300} />
+        <input {...shared} maxLength={limit} />
+      )}
+      <FieldError id={errorId} message={error} />
+      {(type === "long" || type === "short") && (
+        <Counter value={value} limit={limit} />
       )}
     </label>
   );
@@ -113,6 +158,9 @@ export default function TrainingSubmitForm({
   const [hydratedKey, setHydratedKey] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  // The box the error is about ("answer:<id>", "body", "link:<index>", "linkedin"), or "" for the whole form.
+  const [errorField, setErrorField] = useState("");
+  const formRef = useRef(null);
   const [loggedOut, setLoggedOut] = useState(false);
   const [done, setDone] = useState(null);
   const custom = questions.length > 0;
@@ -143,20 +191,47 @@ export default function TrainingSubmitForm({
     writeDraft(storageKey, { body, links, linkedin, answers });
   }, [hydratedKey, storageKey, body, links, linkedin, answers, done]);
 
+  // Takes the student to the box with the error, so they don't have to hunt for it among many questions.
+  useEffect(() => {
+    if (!errorField) return;
+    const box = formRef.current?.querySelector(
+      `[data-field="${CSS.escape(errorField)}"]`,
+    );
+    if (!box) return;
+    box.scrollIntoView({ behavior: "smooth", block: "center" });
+    box
+      .querySelector("input, textarea, select")
+      ?.focus({ preventScroll: true });
+  }, [errorField, error]);
+
+  function showError(message, field = "") {
+    setError(message);
+    setErrorField(field);
+  }
+  // Editing the marked box takes its mark away.
+  function clearErrorFor(field) {
+    if (errorField === field) showError("");
+  }
+  const errorFor = (field) => (errorField === field ? error : "");
+
   function discardDraft() {
     clearDraft(storageKey);
     setBody("");
     setLinks([""]);
     setLinkedin("");
     setAnswers({});
-    setError("");
+    showError("");
     setLoggedOut(false);
   }
 
-  const setLink = (index, value) =>
+  const setLink = (index, value) => {
+    clearErrorFor(`link:${index}`);
     setLinks(links.map((link, i) => (i === index ? value : link)));
-  const removeLink = (index) =>
+  };
+  const removeLink = (index) => {
+    if (errorField.startsWith("link")) showError("");
     setLinks(links.length > 1 ? links.filter((_, i) => i !== index) : [""]);
+  };
 
   async function submit(event) {
     event.preventDefault();
@@ -172,8 +247,8 @@ export default function TrainingSubmitForm({
     };
     const checked = parseSubmission(data, questions);
     setLoggedOut(false);
-    if (checked.error) return setError(checked.error);
-    setError("");
+    if (checked.error) return showError(checked.error, checked.field);
+    showError("");
     setPending(true);
     try {
       const response = await fetch("/api/training/submissions", {
@@ -183,8 +258,9 @@ export default function TrainingSubmitForm({
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.success) {
-        setError(
+        showError(
           result.error || "We couldn’t save your submission. Try again.",
+          typeof result.field === "string" ? result.field : "",
         );
         setLoggedOut(Boolean(result.loggedOut));
       } else {
@@ -196,7 +272,7 @@ export default function TrainingSubmitForm({
         setDone(result);
       }
     } catch {
-      setError("We couldn’t reach the server. Check your connection.");
+      showError("We couldn’t reach the server. Check your connection.");
     } finally {
       setPending(false);
     }
@@ -238,7 +314,7 @@ export default function TrainingSubmitForm({
   }
 
   return (
-    <form className="tr-form" onSubmit={submit} noValidate>
+    <form className="tr-form" onSubmit={submit} noValidate ref={formRef}>
       <p className="tr-loginas">
         Submitting as <strong>{email}</strong>
       </p>
@@ -248,50 +324,71 @@ export default function TrainingSubmitForm({
           key={question.id}
           question={question}
           value={answers[question.id]}
-          onChange={(value) => setAnswers({ ...answers, [question.id]: value })}
+          error={errorFor(`answer:${question.id}`)}
+          onChange={(value) => {
+            clearErrorFor(`answer:${question.id}`);
+            setAnswers({ ...answers, [question.id]: value });
+          }}
         />
       ))}
 
       {!custom && (
         <>
-          <label>
+          <label data-field="body">
             Your answer or notes <small>Optional if you add a link</small>
             <textarea
               value={body}
-              onChange={(e) => setBody(e.target.value)}
+              onChange={(e) => {
+                clearErrorFor("body");
+                setBody(e.target.value);
+              }}
               rows={6}
               maxLength={SUBMISSION_LIMITS.body}
               placeholder="Write your answer, or tell us what you built and how it works."
+              {...invalidProps(errorFor("body"), "err-body")}
             ></textarea>
+            <FieldError id="err-body" message={errorFor("body")} />
+            <Counter value={body} limit={SUBMISSION_LIMITS.body} />
           </label>
-          <fieldset>
+          <fieldset data-field="links">
             <legend>
               Links <small>Screen recording, project, document or repo</small>
             </legend>
             {links.map((link, index) => (
-              <div className="tr-linkrow" key={index}>
-                <input
-                  type="url"
-                  inputMode="url"
-                  value={link}
-                  onChange={(e) => setLink(index, e.target.value)}
-                  maxLength={SUBMISSION_LIMITS.link}
-                  aria-label={`Link ${index + 1}`}
-                  placeholder="https://www.loom.com/share/…"
+              <div key={index} data-field={`link:${index}`}>
+                <div className="tr-linkrow">
+                  <input
+                    type="url"
+                    inputMode="url"
+                    value={link}
+                    onChange={(e) => setLink(index, e.target.value)}
+                    maxLength={SUBMISSION_LIMITS.link}
+                    aria-label={`Link ${index + 1}`}
+                    placeholder="https://www.loom.com/share/…"
+                    {...invalidProps(
+                      errorFor(`link:${index}`),
+                      `err-link-${index}`,
+                    )}
+                  />
+                  {(links.length > 1 || link) && (
+                    <button
+                      type="button"
+                      className="tr-remove"
+                      onClick={() => removeLink(index)}
+                      aria-label={`Delete link ${index + 1}`}
+                      title="Delete this link"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+                <FieldError
+                  id={`err-link-${index}`}
+                  message={errorFor(`link:${index}`)}
                 />
-                {(links.length > 1 || link) && (
-                  <button
-                    type="button"
-                    className="tr-remove"
-                    onClick={() => removeLink(index)}
-                    aria-label={`Delete link ${index + 1}`}
-                    title="Delete this link"
-                  >
-                    ×
-                  </button>
-                )}
               </div>
             ))}
+            <FieldError id="err-links" message={errorFor("links")} />
             {links.length < SUBMISSION_LIMITS.links && (
               <button
                 type="button"
@@ -311,7 +408,7 @@ export default function TrainingSubmitForm({
       )}
 
       {assignment === 1 && (
-        <label>
+        <label data-field="linkedin">
           Link to your LinkedIn post{" "}
           {linkedInOptional(email) && <small>Optional</small>}
           <span className="tr-qhelp">
@@ -322,11 +419,16 @@ export default function TrainingSubmitForm({
             type="url"
             inputMode="url"
             value={linkedin}
-            onChange={(e) => setLinkedin(e.target.value)}
+            onChange={(e) => {
+              clearErrorFor("linkedin");
+              setLinkedin(e.target.value);
+            }}
             maxLength={SUBMISSION_LIMITS.link}
             placeholder="https://www.linkedin.com/posts/…"
             required={!linkedInOptional(email)}
+            {...invalidProps(errorFor("linkedin"), "err-linkedin")}
           />
+          <FieldError id="err-linkedin" message={errorFor("linkedin")} />
         </label>
       )}
 
@@ -335,7 +437,11 @@ export default function TrainingSubmitForm({
         <input name="website" tabIndex={-1} autoComplete="off" />
       </label>
       <p className="tr-formerror" role="alert">
-        {error}{" "}
+        {/* An error about one box is shown under that box; this says where to look. */}
+        {errorField
+          ? error &&
+            "Your submission wasn’t sent. Fix the answer marked in red above."
+          : error}{" "}
         {loggedOut && (
           <>
             {/* A new tab keeps the answers typed here; submit again once logged in. */}

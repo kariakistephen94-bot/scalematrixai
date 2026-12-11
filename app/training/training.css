@@ -751,6 +751,46 @@ html:has(main.tr) .tr-phases summary:focus-visible {
 .tr-formerror:empty {
   display: none;
 }
+/* The box an error is about, its message underneath, and the character count. */
+.tr-form input.tr-invalid,
+.tr-form textarea.tr-invalid,
+.tr-form select.tr-invalid {
+  border-color: #b3261e;
+  background: #fff6f5;
+}
+.tr-form input.tr-invalid:focus,
+.tr-form textarea.tr-invalid:focus,
+.tr-form select.tr-invalid:focus {
+  border-color: #b3261e;
+  box-shadow: 0 0 0 4px rgba(179, 38, 30, 0.16);
+}
+.tr-form .tr-invalid-group .tr-choice {
+  border-color: #b3261e;
+}
+.tr-fielderror {
+  display: block;
+  margin-top: 6px;
+  color: #b3261e;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.tr-count {
+  display: block;
+  margin-top: 6px;
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tr-count.near {
+  color: #a15c00;
+}
+.tr-count.over {
+  color: #b3261e;
+  font-weight: 600;
+}
 .tr-form .button {
   width: 100%;
   justify-content: space-between;

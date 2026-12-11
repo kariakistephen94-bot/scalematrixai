@@ -6,6 +6,7 @@ import {
 import { trainingDb } from "../../../../lib/training-db.js";
 import {
   MAX_SUBMISSIONS_PER_WEEK,
+  SUBMISSION_LIMITS,
   parseIdentity,
   parseSubmission,
   weekAssignments,
@@ -41,8 +42,14 @@ export async function POST(request) {
   let data;
   try {
     const body = await request.text();
-    if (body.length > 20000)
-      return json({ error: "Submission is too large." }, 413);
+    if (body.length > SUBMISSION_LIMITS.request)
+      return json(
+        {
+          error:
+            "Your submission is too large to send. Shorten your longest answers, or put them in a document and add its link.",
+        },
+        413,
+      );
     data = JSON.parse(body);
   } catch {
     return json({ error: "Invalid submission." }, 400);
@@ -84,8 +91,11 @@ export async function POST(request) {
         404,
       );
     // Answers are checked against the questions as they are now, not as the page had them when it loaded.
-    const { submission, error } = parseSubmission(data, chosen.questions);
-    if (error) return json({ error }, 400);
+    const { submission, error, field } = parseSubmission(
+      data,
+      chosen.questions,
+    );
+    if (error) return json({ error, field }, 400);
     const { body, links, linkedin_url, answers } = submission;
     const earlier = await rows(
       `sm_training_submissions?week=eq.${week}&registration_id=eq.${student.id}&select=id${several ? `&assignment_no=eq.${assignment}` : ""}`,
